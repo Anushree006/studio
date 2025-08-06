@@ -485,7 +485,7 @@ export default function BharatNavigators() {
   };
 
   return (
-    <div className="container mx-auto p-4 md:p-6 lg:p-8" suppressHydrationWarning>
+    <div className="container mx-auto p-4 md:p-6 lg:p-8">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-1 space-y-8">
           <Card className="shadow-lg">
@@ -550,7 +550,7 @@ export default function BharatNavigators() {
                           defaultValue={field.value}
                         >
                           <FormControl>
-                            <SelectTrigger suppressHydrationWarning>
+                            <SelectTrigger>
                               <SelectValue placeholder="Select your budget" />
                             </SelectTrigger>
                           </FormControl>
@@ -604,7 +604,6 @@ export default function BharatNavigators() {
                     type="submit"
                     className="w-full bg-primary hover:bg-primary/90 text-primary-foreground"
                     disabled={isLoading}
-                    suppressHydrationWarning
                   >
                     {isLoading ? "Generating..." : "Create My Itinerary"}
                   </Button>
@@ -616,7 +615,7 @@ export default function BharatNavigators() {
           <Accordion type="single" collapsible className="w-full">
             <AccordionItem value="transport">
               <Card className="shadow-lg">
-                <AccordionTrigger className="p-6" suppressHydrationWarning>
+                <AccordionTrigger className="p-6">
                   <CardHeader className="p-0">
                     <CardTitle className="font-headline text-2xl text-left">
                       Local Transport
@@ -688,7 +687,6 @@ export default function BharatNavigators() {
                           type="submit"
                           className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
                           disabled={isTransportLoading}
-                          suppressHydrationWarning
                         >
                           {isTransportLoading
                             ? "Searching..."
@@ -722,7 +720,7 @@ export default function BharatNavigators() {
             </AccordionItem>
             <AccordionItem value="hotels">
               <Card className="shadow-lg">
-                <AccordionTrigger className="p-6" suppressHydrationWarning>
+                <AccordionTrigger className="p-6">
                   <CardHeader className="p-0">
                     <CardTitle className="font-headline text-2xl text-left">
                       Hotel Booking
@@ -825,7 +823,6 @@ export default function BharatNavigators() {
                           type="submit"
                           className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
                           disabled={isHotelLoading}
-                          suppressHydrationWarning
                         >
                           {isHotelLoading ? "Searching..." : "Find Hotels"}
                         </Button>
@@ -861,7 +858,7 @@ export default function BharatNavigators() {
             </AccordionItem>
             <AccordionItem value="guides">
               <Card className="shadow-lg">
-                <AccordionTrigger className="p-6" suppressHydrationWarning>
+                <AccordionTrigger className="p-6">
                   <CardHeader className="p-0">
                     <CardTitle className="font-headline text-2xl text-left">
                       Find a Local Guide
@@ -934,7 +931,6 @@ export default function BharatNavigators() {
                           type="submit"
                           className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
                           disabled={isGuideLoading}
-                          suppressHydrationWarning
                         >
                           {isGuideLoading ? "Searching..." : "Find Guides"}
                         </Button>
@@ -972,7 +968,7 @@ export default function BharatNavigators() {
             </AccordionItem>
             <AccordionItem value="packages">
               <Card className="shadow-lg">
-                <AccordionTrigger className="p-6" suppressHydrationWarning>
+                <AccordionTrigger className="p-6">
                   <CardHeader className="p-0">
                     <CardTitle className="font-headline text-2xl text-left">
                       Package Offers
@@ -1055,7 +1051,7 @@ export default function BharatNavigators() {
                                 defaultValue={field.value}
                                 >
                                 <FormControl>
-                                    <SelectTrigger suppressHydrationWarning>
+                                    <SelectTrigger>
                                     <SelectValue placeholder="Select your budget" />
                                     </SelectTrigger>
                                 </FormControl>
@@ -1073,7 +1069,6 @@ export default function BharatNavigators() {
                           type="submit"
                           className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
                           disabled={isPackageLoading}
-                          suppressHydrationWarning
                         >
                           {isPackageLoading ? "Searching..." : "Find Packages"}
                         </Button>
@@ -1117,7 +1112,7 @@ export default function BharatNavigators() {
             </AccordionItem>
             <AccordionItem value="events">
               <Card className="shadow-lg">
-                <AccordionTrigger className="p-6" suppressHydrationWarning>
+                <AccordionTrigger className="p-6">
                   <CardHeader className="p-0">
                     <CardTitle className="font-headline text-2xl text-left">
                       Local Events & Festivals
@@ -1174,7 +1169,6 @@ export default function BharatNavigators() {
                           type="submit"
                           className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
                           disabled={isEventsLoading}
-                          suppressHydrationWarning
                         >
                           {isEventsLoading ? "Searching..." : "Find Events"}
                         </Button>
@@ -1265,9 +1259,9 @@ export default function BharatNavigators() {
                 ) : !isLoading && (
                   <div className="relative aspect-video">
                     <Image
-                      src="https://placehold.co/800x450.png?text=Incredible+India"
-                      alt="Placeholder image for an Indian travel destination"
+                      src="https://placehold.co/800x450.png"
                       data-ai-hint="India travel"
+                      alt="Placeholder image for an Indian travel destination"
                       fill
                       className="object-cover rounded-lg mb-6 shadow-md"
                       sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
@@ -1334,5 +1328,3 @@ export default function BharatNavigators() {
     </div>
   );
 }
-
-    

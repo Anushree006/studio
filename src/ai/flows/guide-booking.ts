@@ -25,7 +25,7 @@ const GuideBookingOutputSchema = z.object({
       name: z.string().describe('The name of the guide.'),
       languages: z.array(z.string()).describe('Languages spoken by the guide.'),
       rating: z.string().describe('The guide\'s rating, out of 5.'),
-      contactUrl: z.string().url().describe('A direct URL to contact or book the guide.'),
+      contactUrl: z.string().describe('A direct URL to contact or book the guide.'),
     })
   ).describe('An array of guide suggestions.'),
 });

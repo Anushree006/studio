@@ -141,56 +141,41 @@ const FormattedItinerary = React.memo(({ text }: { text: string }) => {
   const content = useMemo(() => {
     if (!text) return null;
 
-    const lines = text.split(/\r\n|\n/);
-    const elements = [];
-    let listItems = [];
+    const createKey = (prefix: string, index: number) => `${prefix}-${index}`;
 
-    const flushList = () => {
-      if (listItems.length > 0) {
-        elements.push(
-          <ul key={`list-${elements.length}`} className="list-disc pl-5 space-y-1 my-2">
-            {listItems.map((item, index) => (
-              <li key={index}>{item}</li>
-            ))}
-          </ul>
-        );
-        listItems = [];
-      }
-    };
-
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
+    return text.split(/\r\n|\n/).map((line, index) => {
       const trimmedLine = line.trim();
 
       if (trimmedLine.startsWith('### ')) {
-        flushList();
-        elements.push(
-          <h3 key={i} className="font-headline text-xl font-bold mt-4 mb-2 text-primary">
+        return (
+          <h3 key={createKey('h3', index)} className="font-headline text-xl font-bold mt-4 mb-2 text-primary">
             {trimmedLine.substring(4)}
           </h3>
         );
-      } else if (trimmedLine.startsWith('**') && trimmedLine.endsWith('**')) {
-        flushList();
-        elements.push(
-          <p key={i} className="font-bold my-2">
+      }
+
+      if (trimmedLine.startsWith('**') && trimmedLine.endsWith('**')) {
+        return (
+          <p key={createKey('p-bold', index)} className="font-bold my-2">
             {trimmedLine.substring(2, trimmedLine.length - 2)}
           </p>
         );
-      } else if (/^(\*|-|\d+\.)\s/.test(trimmedLine)) {
-        listItems.push(trimmedLine.replace(/^(\*|-|\d+\.)\s/, ''));
-      } else {
-        flushList();
-        if (trimmedLine.length > 0) {
-          elements.push(<p key={i}>{line}</p>);
-        } else if (elements.length > 0 && lines[i-1]?.trim().length > 0) {
-          // Add a spacer for empty lines between paragraphs
-          elements.push(<div key={`spacer-${i}`} className="h-4" />);
-        }
       }
-    }
-    flushList();
 
-    return elements;
+      if (/^(\*|-|\d+\.)\s/.test(trimmedLine)) {
+        return (
+          <ul key={createKey('ul', index)} className="list-disc pl-5 space-y-1 my-2">
+            <li>{trimmedLine.replace(/^(\*|-|\d+\.)\s/, '')}</li>
+          </ul>
+        );
+      }
+
+      if (trimmedLine.length > 0) {
+        return <p key={createKey('p', index)}>{line}</p>;
+      }
+
+      return <div key={createKey('spacer', index)} className="h-4" />;
+    });
   }, [text]);
 
   return <div className="space-y-2 text-sm text-foreground">{content}</div>;

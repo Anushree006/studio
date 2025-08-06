@@ -129,7 +129,7 @@ const FormattedItinerary = ({ text }: { text: string }) => {
     <div className="space-y-2 text-sm text-foreground">
       {text.split('\n').map((line, index) => {
         const trimmedLine = line.trim();
-        if (trimmedLine === '') return null;
+        if (trimmedLine === '') return <br key={index} />;
 
         if (trimmedLine.startsWith("### ")) {
           return <h3 key={index} className="font-headline text-lg font-bold mt-4 mb-2 text-primary">{trimmedLine.substring(4)}</h3>;
@@ -138,14 +138,13 @@ const FormattedItinerary = ({ text }: { text: string }) => {
           return <p key={index} className="font-bold my-2">{trimmedLine.substring(2, trimmedLine.length - 2)}</p>;
         }
         if (trimmedLine.match(/^(\*|-|\d+\.)\s/)) {
-          return <ul className="list-disc pl-5 space-y-1 my-2"><li key={index}>{trimmedLine.replace(/^(\*|-|\d+\.)\s/, '')}</li></ul>;
+          return <p key={index} className="pl-5">{line}</p>;
         }
         return <p key={index}>{trimmedLine}</p>;
       })}
     </div>
   );
 };
-
 
 interface PlaceImage {
   name: string;
@@ -775,5 +774,3 @@ export default function BharatNavigators() {
     </div>
   );
 }
-
-    

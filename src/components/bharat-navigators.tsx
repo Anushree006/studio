@@ -138,36 +138,41 @@ const ItinerarySkeleton = () => (
 );
 
 const FormattedItinerary = ({ text }: { text: string }) => {
-    const content = useMemo(() => {
-    return text.split('\n').map((line, index) => {
-      const trimmedLine = line.trim();
-      if (trimmedLine.startsWith("### ")) {
-        return <h3 key={index} className="font-headline text-lg font-bold mt-4 mb-2 text-primary">{trimmedLine.substring(4)}</h3>;
+  const content = useMemo(() => {
+    const blocks = text.split('\n\n');
+    
+    return blocks.map((block, index) => {
+      const trimmedBlock = block.trim();
+      
+      if (trimmedBlock.startsWith("### ")) {
+        return <h3 key={index} className="font-headline text-lg font-bold mt-4 mb-2 text-primary">{trimmedBlock.substring(4)}</h3>;
       }
-      if (trimmedLine.startsWith("**") && trimmedLine.endsWith("**")) {
-        return <p key={index} className="font-bold my-2">{trimmedLine.substring(2, trimmedLine.length - 2)}</p>;
+      
+      if (trimmedBlock.startsWith("**") && trimmedBlock.endsWith("**")) {
+        return <p key={index} className="font-bold my-2">{trimmedBlock.substring(2, trimmedBlock.length - 2)}</p>;
       }
-      if (/^(\*|-|\d+\.)\s/.test(trimmedLine)) {
-          return (
-            <div key={index} className="flex items-start">
-                <span className="mr-2 mt-1">&#8226;</span>
-                <p className="flex-1">{trimmedLine.substring(trimmedLine.indexOf(' ') + 1)}</p>
-            </div>
-          );
+      
+      if (trimmedBlock.split('\n').every(line => /^(\*|-|\d+\.)\s/.test(line.trim()))) {
+        return (
+          <ul key={index} className="list-disc pl-5 space-y-1">
+            {trimmedBlock.split('\n').map((line, lineIndex) => (
+              <li key={lineIndex}>{line.trim().substring(line.trim().indexOf(' ') + 1)}</li>
+            ))}
+          </ul>
+        );
       }
-      if (trimmedLine === '') {
-        return <br key={index} />;
-      }
-      return <p key={index}>{trimmedLine}</p>;
+
+      return <p key={index}>{trimmedBlock}</p>;
     });
   }, [text]);
 
   return (
-    <div className="space-y-2 text-sm text-foreground">
+    <div className="space-y-4 text-sm text-foreground">
       {content}
     </div>
   );
 };
+
 
 interface PlaceImage {
   name: string;

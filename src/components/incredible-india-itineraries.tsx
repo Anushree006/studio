@@ -65,6 +65,7 @@ import {
   Clock,
   Heart,
   IndianRupee,
+  Map,
   MapPin,
   ShieldCheck,
   Star,
@@ -270,6 +271,35 @@ export default function IncredibleIndiaItineraries() {
       setIsHotelLoading(false);
     }
   }
+
+  const handleViewMap = () => {
+    if (!itinerary) return;
+
+    // Extract place names from the itinerary text. This is a simple heuristic.
+    const placeRegex = /\*\*(.*?)\*\*|###\s(.*?)\n/g;
+    let match;
+    const places = new Set<string>();
+    while ((match = placeRegex.exec(itinerary.itinerary)) !== null) {
+      // match[1] is for **Place**, match[2] is for ### Place
+      const place = match[1] || match[2];
+      if (place) {
+        places.add(place.trim());
+      }
+    }
+
+    let url = `https://www.google.com/maps/dir/`;
+    const waypoints = Array.from(places);
+
+    if (hotelSuggestions?.hotels) {
+        hotelSuggestions.hotels.forEach(hotel => {
+            waypoints.push(`${hotel.name}, ${currentLocation}`);
+        });
+    }
+
+    url += waypoints.map(wp => encodeURIComponent(wp)).join('/');
+
+    window.open(url, '_blank');
+  };
 
   return (
     <div className="container mx-auto p-4 md:p-6 lg:p-8">
@@ -643,12 +673,20 @@ export default function IncredibleIndiaItineraries() {
           {itinerary && (
             <Card className="shadow-lg animate-in fade-in-50 duration-500">
               <CardHeader>
-                <CardTitle className="font-headline text-3xl text-primary">
-                  Your Personalized Itinerary for {currentLocation}
-                </CardTitle>
-                <CardDescription>
-                  An AI-crafted journey based on your preferences.
-                </CardDescription>
+                <div className="flex justify-between items-start">
+                    <div>
+                        <CardTitle className="font-headline text-3xl text-primary">
+                        Your Personalized Itinerary for {currentLocation}
+                        </CardTitle>
+                        <CardDescription>
+                        An AI-crafted journey based on your preferences.
+                        </CardDescription>
+                    </div>
+                    <Button onClick={handleViewMap} variant="outline" className="ml-4 shrink-0">
+                        <Map className="mr-2 h-4 w-4" />
+                        View Map
+                    </Button>
+                </div>
               </CardHeader>
               <CardContent>
                 <Image

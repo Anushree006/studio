@@ -1292,37 +1292,6 @@ export default function BharatNavigators() {
             </Card>
           )}
 
-          {(isLoading || itinerary) && (
-            <Card className="shadow-lg animate-in fade-in-50 duration-500 delay-200">
-              <CardHeader>
-                <CardTitle className="font-headline text-2xl flex items-center gap-2">
-                  <BookUser className="h-6 w-6 text-accent" />
-                  Cultural Insights
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2 text-sm">
-                <p>
-                  <strong>Greetings:</strong> A friendly "Namaste" with palms
-                  pressed together is a respectful greeting.
-                </p>
-                <p>
-                  <strong>Attire:</strong> When visiting religious sites, dress
-                  modestly by covering shoulders and knees. Some places may
-                  require you to cover your head.
-                </p>
-                <p>
-                  <strong>Dining:</strong> It's customary to wash hands before
-                  eating. In many traditional settings, the right hand is used
-                  for eating, especially with bread like naan or roti.
-                </p>
-                <p>
-                  <strong>Hospitality:</strong> Indian culture places a high
-                  value on hospitality. Don't be surprised if you're invited
-                  for tea or a meal by locals!
-                </p>
-              </CardContent>
-            </Card>
-          )}
         </div>
       </div>
     </div>

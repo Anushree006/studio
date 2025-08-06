@@ -33,6 +33,12 @@ import {
   generatePlaceImage,
   type PlaceImageOutput,
 } from "@/ai/flows/place-image-generation";
+import {
+  findPackageOffers,
+  type PackageOffersInput,
+  type PackageOffersOutput,
+} from "@/ai/flows/package-offers";
+
 
 import {
   Accordion,
@@ -77,9 +83,11 @@ import { useToast } from "@/hooks/use-toast";
 import {
   BedDouble,
   BookUser,
+  Box,
   Bus,
   Calendar,
   Camera,
+  Check,
   Clock,
   Heart,
   IndianRupee,
@@ -122,6 +130,14 @@ const guideFormSchema = z.object({
   date: z.string().min(10, "Please enter a valid date."),
 });
 
+const packageOffersFormSchema = z.object({
+    location: z.string().min(2, "Please enter a valid destination."),
+    duration: z.string().min(1, "Please enter the trip duration."),
+    interests: z.string().min(3, "Please tell us about your interests."),
+    budget: z.enum(["low", "medium", "high"]),
+});
+
+
 const ItinerarySkeleton = () => (
   <Card className="w-full">
     <CardHeader>
@@ -138,56 +154,66 @@ const ItinerarySkeleton = () => (
 );
 
 const FormattedItinerary = React.memo(({ text }: { text: string }) => {
-  const content = useMemo(() => {
-    if (!text) return null;
-
-    const sections = text.split(/(\n### |\n\*\*|\n\* |\n- )/).filter(Boolean);
-    
-    const elements = [];
-    for (let i = 0; i < sections.length; i+=2) {
-      let type = sections[i];
-      let content = sections[i+1];
+    const content = useMemo(() => {
+      if (!text) return null;
+  
+      const lines = text.split('\n').filter(line => line.trim() !== '');
       
-      if(!content) {
-        content = type;
-        type = "p";
-      }
-      
-      const key = `line-${i}-${content.substring(0, 10)}`;
-
-      if (type.includes('###')) {
-        elements.push(
-          <h3 key={key} className="font-headline text-xl font-bold mt-4 mb-2 text-primary">
-            {content}
-          </h3>
-        );
-      } else if (type.includes('**')) {
-        elements.push(
-          <p key={key} className="font-bold my-2">
-            {content.replace(/\*\*/g, "")}
-          </p>
-        );
-      } else if (type.includes('*') || type.includes('-')) {
-        elements.push(
-          <ul key={key} className="list-disc pl-5 space-y-1 my-2">
-            <li>{content}</li>
-          </ul>
-        );
-      } else {
-        elements.push(
-            <p key={key} className="my-2">
-                {content}
+      const elements = [];
+      let listItems: string[] = [];
+  
+      const flushList = () => {
+        if (listItems.length > 0) {
+          elements.push(
+            <ul key={`list-${elements.length}`} className="list-disc pl-5 space-y-1 my-2">
+              {listItems.map((item, itemIndex) => (
+                <li key={itemIndex}>{item}</li>
+              ))}
+            </ul>
+          );
+          listItems = [];
+        }
+      };
+  
+      lines.forEach((line, index) => {
+        const key = `line-${index}-${line.substring(0, 10)}`;
+  
+        if (line.startsWith('### ')) {
+          flushList();
+          elements.push(
+            <h3 key={key} className="font-headline text-xl font-bold mt-4 mb-2 text-primary">
+              {line.replace('### ', '')}
+            </h3>
+          );
+        } else if (line.startsWith('**') && line.endsWith('**')) {
+          flushList();
+          elements.push(
+            <p key={key} className="font-bold my-2">
+              {line.replace(/\*\*/g, '')}
             </p>
-        );
-      }
-    }
-    return elements;
-
-  }, [text]);
-
-  return <div className="space-y-2 text-sm text-foreground">{content}</div>;
-});
-FormattedItinerary.displayName = 'FormattedItinerary';
+          );
+        } else if (line.startsWith('* ') || line.startsWith('- ')) {
+          listItems.push(line.substring(2));
+        } else {
+          flushList();
+          elements.push(
+            <p key={key} className="my-2">
+              {line}
+            </p>
+          );
+        }
+      });
+  
+      flushList(); // Flush any remaining list items
+  
+      return elements;
+    }, [text]);
+  
+    return <div className="space-y-2 text-sm text-foreground">{content}</div>;
+  });
+  FormattedItinerary.displayName = 'FormattedItinerary';
+  
+  
 
 
 interface PlaceImage {
@@ -205,12 +231,14 @@ export default function BharatNavigators() {
     useState<HotelBookingOutput | null>(null);
   const [guideSuggestions, setGuideSuggestions] =
     useState<GuideBookingOutput | null>(null);
+  const [packageOffers, setPackageOffers] = useState<PackageOffersOutput | null>(null);
 
 
   const [isLoading, setIsLoading] = useState(false);
   const [isTransportLoading, setIsTransportLoading] = useState(false);
   const [isHotelLoading, setIsHotelLoading] = useState(false);
   const [isGuideLoading, setIsGuideLoading] = useState(false);
+  const [isPackageLoading, setIsPackageLoading] = useState(false);
   const [currentLocation, setCurrentLocation] = useState("");
 
   const { toast } = useToast();
@@ -254,6 +282,16 @@ export default function BharatNavigators() {
     },
   });
 
+  const packageOffersForm = useForm<z.infer<typeof packageOffersFormSchema>>({
+    resolver: zodResolver(packageOffersFormSchema),
+    defaultValues: {
+      location: "",
+      duration: "",
+      interests: "",
+      budget: "medium",
+    },
+  });
+
   async function onItinerarySubmit(
     values: z.infer<typeof itineraryFormSchema>
   ) {
@@ -263,9 +301,14 @@ export default function BharatNavigators() {
     setSafetyTips(null);
     setHotelSuggestions(null);
     setGuideSuggestions(null);
+    setPackageOffers(null);
     setCurrentLocation(values.location);
     hotelForm.setValue("location", values.location);
     guideForm.setValue("location", values.location);
+    packageOffersForm.setValue("location", values.location);
+    packageOffersForm.setValue("duration", values.duration);
+    packageOffersForm.setValue("interests", values.interests);
+    packageOffersForm.setValue("budget", values.budget);
 
     try {
       const [itineraryResult, safetyTipsResult] = await Promise.all([
@@ -350,6 +393,24 @@ export default function BharatNavigators() {
       });
     } finally {
       setIsGuideLoading(false);
+    }
+  }
+  
+  async function onPackageOffersSubmit(values: z.infer<typeof packageOffersFormSchema>) {
+    setIsPackageLoading(true);
+    setPackageOffers(null);
+    try {
+      const result = await findPackageOffers(values);
+      setPackageOffers(result);
+    } catch (error) {
+      console.error("Error finding package offers:", error);
+      toast({
+        variant: "destructive",
+        title: "Oh no! Something went wrong.",
+        description: "We couldn't find package offers. Please try again.",
+      });
+    } finally {
+      setIsPackageLoading(false);
     }
   }
 
@@ -856,6 +917,151 @@ export default function BharatNavigators() {
                 </AccordionContent>
               </Card>
             </AccordionItem>
+            <AccordionItem value="packages">
+              <Card className="shadow-lg">
+                <AccordionTrigger className="p-6" suppressHydrationWarning>
+                  <CardHeader className="p-0">
+                    <CardTitle className="font-headline text-2xl text-left">
+                      Package Offers
+                    </CardTitle>
+                    <CardDescription className="text-left">
+                      Discover curated travel packages.
+                    </CardDescription>
+                  </CardHeader>
+                </AccordionTrigger>
+                <AccordionContent className="p-6 pt-0">
+                  <CardContent className="p-0">
+                    <Form {...packageOffersForm}>
+                      <form
+                        onSubmit={packageOffersForm.handleSubmit(onPackageOffersSubmit)}
+                        className="space-y-4"
+                      >
+                        <FormField
+                          control={packageOffersForm.control}
+                          name="location"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>
+                                <MapPin className="inline-block mr-2 h-4 w-4" />
+                                Destination
+                              </FormLabel>
+                              <FormControl>
+                                <Input placeholder="e.g., Kerala" {...field} suppressHydrationWarning />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={packageOffersForm.control}
+                          name="duration"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>
+                                <Clock className="inline-block mr-2 h-4 w-4" />
+                                Duration
+                              </FormLabel>
+                              <FormControl>
+                                <Input placeholder="e.g., 5 days" {...field} suppressHydrationWarning />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={packageOffersForm.control}
+                          name="interests"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>
+                                <Heart className="inline-block mr-2 h-4 w-4" />
+                                Interests
+                              </FormLabel>
+                              <FormControl>
+                                <Input
+                                  placeholder="e.g., Backwaters, beaches"
+                                  {...field}
+                                  suppressHydrationWarning
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                            control={packageOffersForm.control}
+                            name="budget"
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>
+                                <IndianRupee className="inline-block mr-2 h-4 w-4" />
+                                Budget
+                                </FormLabel>
+                                <Select
+                                onValueChange={field.onChange}
+                                defaultValue={field.value}
+                                >
+                                <FormControl>
+                                    <SelectTrigger suppressHydrationWarning>
+                                    <SelectValue placeholder="Select your budget" />
+                                    </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    <SelectItem value="low">Budget-friendly</SelectItem>
+                                    <SelectItem value="medium">Mid-range</SelectItem>
+                                    <SelectItem value="high">Luxury</SelectItem>
+                                </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
+                        <Button
+                          type="submit"
+                          className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
+                          disabled={isPackageLoading}
+                          suppressHydrationWarning
+                        >
+                          {isPackageLoading ? "Searching..." : "Find Packages"}
+                        </Button>
+                      </form>
+                    </Form>
+                  </CardContent>
+                  {packageOffers && (
+                    <CardFooter className="flex-col items-start gap-4 pt-4 px-0 pb-0">
+                      {packageOffers.packages.map((pkg, index) => (
+                        <div key={index} className="flex flex-col gap-3 p-3 rounded-md bg-secondary/50 w-full">
+                           <div className="flex items-start gap-4">
+                              <Box className="h-8 w-8 text-accent shrink-0" />
+                              <div className="flex-1">
+                                <h4 className="font-bold">{pkg.name}</h4>
+                                <p className="text-sm text-muted-foreground">{pkg.description}</p>
+                              </div>
+                           </div>
+                           <div className="text-sm text-muted-foreground space-y-1">
+                                <p className="font-semibold text-foreground/80">Includes:</p>
+                                <ul className="flex flex-wrap gap-x-4 gap-y-1">
+                                    {pkg.includes.map((item, i) => (
+                                        <li key={i} className="flex items-center gap-1.5">
+                                            <Check className="h-4 w-4 text-green-500"/>
+                                            <span>{item}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                           </div>
+                           <div className="flex justify-between items-center w-full mt-2">
+                              <p className="font-bold text-lg">{pkg.price}</p>
+                              <Button asChild size="sm">
+                                <Link href={pkg.bookingUrl} target="_blank">View Details</Link>
+                              </Button>
+                           </div>
+                        </div>
+                      ))}
+                    </CardFooter>
+                  )}
+                </AccordionContent>
+              </Card>
+            </AccordionItem>
           </Accordion>
         </div>
 
@@ -973,5 +1179,3 @@ export default function BharatNavigators() {
     </div>
   );
 }
-
-    

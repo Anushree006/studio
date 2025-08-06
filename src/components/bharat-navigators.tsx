@@ -125,25 +125,26 @@ const ItinerarySkeleton = () => (
 );
 
 const FormattedItinerary = ({ text }: { text: string }) => {
-  return (
-    <div className="space-y-2 text-sm text-foreground">
-      {text.split('\n').map((line, index) => {
-        const trimmedLine = line.trim();
-        if (trimmedLine === '') return <br key={index} />;
-
-        if (trimmedLine.startsWith("### ")) {
-          return <h3 key={index} className="font-headline text-lg font-bold mt-4 mb-2 text-primary">{trimmedLine.substring(4)}</h3>;
-        }
-        if (trimmedLine.startsWith("**") && trimmedLine.endsWith("**")) {
-          return <p key={index} className="font-bold my-2">{trimmedLine.substring(2, trimmedLine.length - 2)}</p>;
-        }
-        if (trimmedLine.match(/^(\*|-|\d+\.)\s/)) {
-          return <p key={index} className="pl-5">{line}</p>;
-        }
-        return <p key={index}>{trimmedLine}</p>;
-      })}
-    </div>
-  );
+    return (
+        <div className="space-y-2 text-sm text-foreground">
+            {text.split('\n').map((line, index) => {
+                const trimmedLine = line.trim();
+                if (trimmedLine.startsWith("### ")) {
+                    return <h3 key={index} className="font-headline text-lg font-bold mt-4 mb-2 text-primary">{trimmedLine.substring(4)}</h3>;
+                }
+                if (trimmedLine.startsWith("**") && trimmedLine.endsWith("**")) {
+                    return <p key={index} className="font-bold my-2">{trimmedLine.substring(2, trimmedLine.length - 2)}</p>;
+                }
+                if (/^(\*|-|\d+\.)\s/.test(trimmedLine)) {
+                    return <p key={index} className="pl-5">{line}</p>;
+                }
+                if (trimmedLine === '') {
+                    return <br key={index} />;
+                }
+                return <p key={index}>{trimmedLine}</p>;
+            })}
+        </div>
+    );
 };
 
 interface PlaceImage {

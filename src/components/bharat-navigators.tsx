@@ -141,42 +141,48 @@ const FormattedItinerary = React.memo(({ text }: { text: string }) => {
   const content = useMemo(() => {
     if (!text) return null;
 
-    return text.split('\n').map((line, index) => {
-      line = line.trim();
-      if (line.length === 0) return null;
+    const sections = text.split(/(\n### |\n\*\*|\n\* |\n- )/).filter(Boolean);
+    
+    const elements = [];
+    for (let i = 0; i < sections.length; i+=2) {
+      let type = sections[i];
+      let content = sections[i+1];
+      
+      if(!content) {
+        content = type;
+        type = "p";
+      }
+      
+      const key = `line-${i}-${content.substring(0, 10)}`;
 
-      const key = `line-${index}-${line.substring(0, 10)}`;
-
-      if (line.startsWith('### ')) {
-        return (
+      if (type.includes('###')) {
+        elements.push(
           <h3 key={key} className="font-headline text-xl font-bold mt-4 mb-2 text-primary">
-            {line.substring(4)}
+            {content}
           </h3>
         );
-      }
-      
-      if (line.startsWith('**') && line.endsWith('**')) {
-        return (
+      } else if (type.includes('**')) {
+        elements.push(
           <p key={key} className="font-bold my-2">
-            {line.substring(2, line.length - 2)}
+            {content.replace(/\*\*/g, "")}
           </p>
         );
-      }
-      
-      if (line.startsWith('* ') || line.startsWith('- ')) {
-        return (
+      } else if (type.includes('*') || type.includes('-')) {
+        elements.push(
           <ul key={key} className="list-disc pl-5 space-y-1 my-2">
-            <li>{line.substring(2)}</li>
+            <li>{content}</li>
           </ul>
         );
+      } else {
+        elements.push(
+            <p key={key} className="my-2">
+                {content}
+            </p>
+        );
       }
+    }
+    return elements;
 
-      return (
-        <p key={key} className="my-2">
-            {line}
-        </p>
-      );
-    }).filter(Boolean);
   }, [text]);
 
   return <div className="space-y-2 text-sm text-foreground">{content}</div>;
@@ -394,7 +400,7 @@ export default function BharatNavigators() {
                           Source
                         </FormLabel>
                         <FormControl>
-                          <Input placeholder="e.g., Mumbai, Maharashtra" {...field} />
+                          <Input placeholder="e.g., Mumbai, Maharashtra" {...field} suppressHydrationWarning />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -410,7 +416,7 @@ export default function BharatNavigators() {
                           Destination
                         </FormLabel>
                         <FormControl>
-                          <Input placeholder="e.g., Jaipur, Rajasthan" {...field} />
+                          <Input placeholder="e.g., Jaipur, Rajasthan" {...field} suppressHydrationWarning />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -430,7 +436,7 @@ export default function BharatNavigators() {
                           defaultValue={field.value}
                         >
                           <FormControl>
-                            <SelectTrigger>
+                            <SelectTrigger suppressHydrationWarning>
                               <SelectValue placeholder="Select your budget" />
                             </SelectTrigger>
                           </FormControl>
@@ -457,6 +463,7 @@ export default function BharatNavigators() {
                           <Input
                             placeholder="e.g., History, food, nature"
                             {...field}
+                            suppressHydrationWarning
                           />
                         </FormControl>
                         <FormMessage />
@@ -473,7 +480,7 @@ export default function BharatNavigators() {
                           Duration
                         </FormLabel>
                         <FormControl>
-                          <Input placeholder="e.g., 7 days" {...field} />
+                          <Input placeholder="e.g., 7 days" {...field} suppressHydrationWarning />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -483,6 +490,7 @@ export default function BharatNavigators() {
                     type="submit"
                     className="w-full bg-primary hover:bg-primary/90 text-primary-foreground"
                     disabled={isLoading}
+                    suppressHydrationWarning
                   >
                     {isLoading ? "Generating..." : "Create My Itinerary"}
                   </Button>
@@ -494,7 +502,7 @@ export default function BharatNavigators() {
           <Accordion type="single" collapsible className="w-full">
             <AccordionItem value="transport">
               <Card className="shadow-lg">
-                <AccordionTrigger className="p-6">
+                <AccordionTrigger className="p-6" suppressHydrationWarning>
                   <CardHeader className="p-0">
                     <CardTitle className="font-headline text-2xl text-left">
                       Local Transport
@@ -521,6 +529,7 @@ export default function BharatNavigators() {
                                 <Input
                                   placeholder="e.g., Hawa Mahal"
                                   {...field}
+                                  suppressHydrationWarning
                                 />
                               </FormControl>
                               <FormMessage />
@@ -537,6 +546,7 @@ export default function BharatNavigators() {
                                 <Input
                                   placeholder="e.g., Amer Fort"
                                   {...field}
+                                  suppressHydrationWarning
                                 />
                               </FormControl>
                               <FormMessage />
@@ -553,6 +563,7 @@ export default function BharatNavigators() {
                                 <Input
                                   placeholder="e.g., Cheapest, fastest"
                                   {...field}
+                                  suppressHydrationWarning
                                 />
                               </FormControl>
                               <FormMessage />
@@ -563,6 +574,7 @@ export default function BharatNavigators() {
                           type="submit"
                           className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
                           disabled={isTransportLoading}
+                          suppressHydrationWarning
                         >
                           {isTransportLoading
                             ? "Searching..."
@@ -596,7 +608,7 @@ export default function BharatNavigators() {
             </AccordionItem>
             <AccordionItem value="hotels">
               <Card className="shadow-lg">
-                <AccordionTrigger className="p-6">
+                <AccordionTrigger className="p-6" suppressHydrationWarning>
                   <CardHeader className="p-0">
                     <CardTitle className="font-headline text-2xl text-left">
                       Hotel Booking
@@ -626,6 +638,7 @@ export default function BharatNavigators() {
                                 <Input
                                   placeholder="e.g., Jaipur"
                                   {...field}
+                                  suppressHydrationWarning
                                 />
                               </FormControl>
                               <FormMessage />
@@ -646,6 +659,7 @@ export default function BharatNavigators() {
                                   type="date"
                                   placeholder="YYYY-MM-DD"
                                   {...field}
+                                  suppressHydrationWarning
                                 />
                               </FormControl>
                               <FormMessage />
@@ -666,6 +680,7 @@ export default function BharatNavigators() {
                                   type="date"
                                   placeholder="YYYY-MM-DD"
                                   {...field}
+                                  suppressHydrationWarning
                                 />
                               </FormControl>
                               <FormMessage />
@@ -685,6 +700,7 @@ export default function BharatNavigators() {
                                 <Input
                                   placeholder="e.g., 2 adults, 1 child"
                                   {...field}
+                                  suppressHydrationWarning
                                 />
                               </FormControl>
                               <FormMessage />
@@ -695,6 +711,7 @@ export default function BharatNavigators() {
                           type="submit"
                           className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
                           disabled={isHotelLoading}
+                          suppressHydrationWarning
                         >
                           {isHotelLoading ? "Searching..." : "Find Hotels"}
                         </Button>
@@ -730,7 +747,7 @@ export default function BharatNavigators() {
             </AccordionItem>
             <AccordionItem value="guides">
               <Card className="shadow-lg">
-                <AccordionTrigger className="p-6">
+                <AccordionTrigger className="p-6" suppressHydrationWarning>
                   <CardHeader className="p-0">
                     <CardTitle className="font-headline text-2xl text-left">
                       Find a Local Guide
@@ -757,7 +774,7 @@ export default function BharatNavigators() {
                                 City / Area
                               </FormLabel>
                               <FormControl>
-                                <Input placeholder="e.g., Agra" {...field} />
+                                <Input placeholder="e.g., Agra" {...field} suppressHydrationWarning />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -776,6 +793,7 @@ export default function BharatNavigators() {
                                 <Input
                                   placeholder="e.g., English, French"
                                   {...field}
+                                  suppressHydrationWarning
                                 />
                               </FormControl>
                               <FormMessage />
@@ -792,7 +810,7 @@ export default function BharatNavigators() {
                                 Date
                               </FormLabel>
                               <FormControl>
-                                <Input type="date" {...field} />
+                                <Input type="date" {...field} suppressHydrationWarning />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -802,6 +820,7 @@ export default function BharatNavigators() {
                           type="submit"
                           className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
                           disabled={isGuideLoading}
+                          suppressHydrationWarning
                         >
                           {isGuideLoading ? "Searching..." : "Find Guides"}
                         </Button>

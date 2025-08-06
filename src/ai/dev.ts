@@ -8,3 +8,4 @@ import '@/ai/flows/hotel-booking.ts';
 import '@/ai/flows/place-image-generation.ts';
 import '@/ai/flows/guide-booking.ts';
 import '@/ai/flows/package-offers.ts';
+import '@/ai/flows/local-events.ts';

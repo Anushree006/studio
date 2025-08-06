@@ -38,6 +38,11 @@ import {
   type PackageOffersInput,
   type PackageOffersOutput,
 } from "@/ai/flows/package-offers";
+import {
+  getLocalEvents,
+  type LocalEventsInput,
+  type LocalEventsOutput,
+} from "@/ai/flows/local-events";
 
 
 import {
@@ -94,8 +99,11 @@ import {
   Languages,
   Map,
   MapPin,
+  PartyPopper,
   ShieldCheck,
   Star,
+  ThumbsDown,
+  ThumbsUp,
   UserCheck,
   Users,
 } from "lucide-react";
@@ -135,6 +143,11 @@ const packageOffersFormSchema = z.object({
     duration: z.string().min(1, "Please enter the trip duration."),
     interests: z.string().min(3, "Please tell us about your interests."),
     budget: z.enum(["low", "medium", "high"]),
+});
+
+const localEventsFormSchema = z.object({
+    location: z.string().min(2, "Please enter a valid city or area."),
+    travelDates: z.string().min(3, "Please enter your travel dates."),
 });
 
 
@@ -232,6 +245,7 @@ export default function BharatNavigators() {
   const [guideSuggestions, setGuideSuggestions] =
     useState<GuideBookingOutput | null>(null);
   const [packageOffers, setPackageOffers] = useState<PackageOffersOutput | null>(null);
+  const [localEvents, setLocalEvents] = useState<LocalEventsOutput | null>(null);
 
 
   const [isLoading, setIsLoading] = useState(false);
@@ -239,6 +253,7 @@ export default function BharatNavigators() {
   const [isHotelLoading, setIsHotelLoading] = useState(false);
   const [isGuideLoading, setIsGuideLoading] = useState(false);
   const [isPackageLoading, setIsPackageLoading] = useState(false);
+  const [isEventsLoading, setIsEventsLoading] = useState(false);
   const [currentLocation, setCurrentLocation] = useState("");
 
   const { toast } = useToast();
@@ -292,6 +307,14 @@ export default function BharatNavigators() {
     },
   });
 
+  const localEventsForm = useForm<z.infer<typeof localEventsFormSchema>>({
+    resolver: zodResolver(localEventsFormSchema),
+    defaultValues: {
+        location: "",
+        travelDates: "",
+    },
+  });
+
   async function onItinerarySubmit(
     values: z.infer<typeof itineraryFormSchema>
   ) {
@@ -302,6 +325,7 @@ export default function BharatNavigators() {
     setHotelSuggestions(null);
     setGuideSuggestions(null);
     setPackageOffers(null);
+    setLocalEvents(null);
     setCurrentLocation(values.location);
     hotelForm.setValue("location", values.location);
     guideForm.setValue("location", values.location);
@@ -309,6 +333,9 @@ export default function BharatNavigators() {
     packageOffersForm.setValue("duration", values.duration);
     packageOffersForm.setValue("interests", values.interests);
     packageOffersForm.setValue("budget", values.budget);
+    localEventsForm.setValue("location", values.location);
+    localEventsForm.setValue("travelDates", values.duration);
+
 
     try {
       const [itineraryResult, safetyTipsResult] = await Promise.all([
@@ -342,7 +369,6 @@ export default function BharatNavigators() {
       }
 
     } catch (error) {
-      console.error("Error generating itinerary:", error);
       toast({
         variant: "destructive",
         title: "Oh no! Something went wrong.",
@@ -362,7 +388,6 @@ export default function BharatNavigators() {
       const result = await transportSuggestion(values);
       setTransportSuggestions(result);
     } catch (error) {
-      console.error("Error suggesting transport:", error);
       toast({
         variant: "destructive",
         title: "Oh no! Something went wrong.",
@@ -381,7 +406,6 @@ export default function BharatNavigators() {
       const result = await findHotels(values);
       setHotelSuggestions(result);
     } catch (error) {
-      console.error("Error finding hotels:", error);
       toast({
         variant: "destructive",
         title: "Oh no! Something went wrong.",
@@ -399,7 +423,6 @@ export default function BharatNavigators() {
       const result = await findGuides(values);
       setGuideSuggestions(result);
     } catch (error) {
-      console.error("Error finding guides:", error);
       toast({
         variant: "destructive",
         title: "Oh no! Something went wrong.",
@@ -417,7 +440,6 @@ export default function BharatNavigators() {
       const result = await findPackageOffers(values);
       setPackageOffers(result);
     } catch (error) {
-      console.error("Error finding package offers:", error);
       toast({
         variant: "destructive",
         title: "Oh no! Something went wrong.",
@@ -425,6 +447,23 @@ export default function BharatNavigators() {
       });
     } finally {
       setIsPackageLoading(false);
+    }
+  }
+
+  async function onLocalEventsSubmit(values: z.infer<typeof localEventsFormSchema>) {
+    setIsEventsLoading(true);
+    setLocalEvents(null);
+    try {
+        const result = await getLocalEvents(values);
+        setLocalEvents(result);
+    } catch (error) {
+        toast({
+            variant: "destructive",
+            title: "Oh no! Something went wrong.",
+            description: "We couldn't find local events. Please try again.",
+        });
+    } finally {
+        setIsEventsLoading(false);
     }
   }
 
@@ -446,7 +485,7 @@ export default function BharatNavigators() {
   };
 
   return (
-    <div className="container mx-auto p-4 md:p-6 lg:p-8" suppressHydrationWarning>
+    <div className="container mx-auto p-4 md:p-6 lg:p-8">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-1 space-y-8">
           <Card className="shadow-lg">
@@ -1068,6 +1107,105 @@ export default function BharatNavigators() {
                               <Button asChild size="sm">
                                 <Link href={pkg.bookingUrl} target="_blank">View Details</Link>
                               </Button>
+                           </div>
+                        </div>
+                      ))}
+                    </CardFooter>
+                  )}
+                </AccordionContent>
+              </Card>
+            </AccordionItem>
+            <AccordionItem value="events">
+              <Card className="shadow-lg">
+                <AccordionTrigger className="p-6" suppressHydrationWarning>
+                  <CardHeader className="p-0">
+                    <CardTitle className="font-headline text-2xl text-left">
+                      Local Events & Festivals
+                    </CardTitle>
+                    <CardDescription className="text-left">
+                      Discover cultural events during your trip.
+                    </CardDescription>
+                  </CardHeader>
+                </AccordionTrigger>
+                <AccordionContent className="p-6 pt-0">
+                  <CardContent className="p-0">
+                    <Form {...localEventsForm}>
+                      <form
+                        onSubmit={localEventsForm.handleSubmit(onLocalEventsSubmit)}
+                        className="space-y-4"
+                      >
+                        <FormField
+                          control={localEventsForm.control}
+                          name="location"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>
+                                <MapPin className="inline-block mr-2 h-4 w-4" />
+                                City / Area
+                              </FormLabel>
+                              <FormControl>
+                                <Input placeholder="e.g., Goa" {...field} suppressHydrationWarning />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={localEventsForm.control}
+                          name="travelDates"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>
+                                <Calendar className="inline-block mr-2 h-4 w-4" />
+                                Travel Dates
+                              </FormLabel>
+                              <FormControl>
+                                <Input
+                                  placeholder="e.g., December 2024"
+                                  {...field}
+                                  suppressHydrationWarning
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <Button
+                          type="submit"
+                          className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
+                          disabled={isEventsLoading}
+                          suppressHydrationWarning
+                        >
+                          {isEventsLoading ? "Searching..." : "Find Events"}
+                        </Button>
+                      </form>
+                    </Form>
+                  </CardContent>
+                  {localEvents && (
+                    <CardFooter className="flex-col items-start gap-4 pt-4 px-0 pb-0">
+                      {localEvents.events.map((event, index) => (
+                        <div key={index} className="flex flex-col gap-3 p-3 rounded-md bg-secondary/50 w-full">
+                           <div className="flex items-start gap-4">
+                              <PartyPopper className="h-8 w-8 text-accent shrink-0" />
+                              <div className="flex-1">
+                                <h4 className="font-bold">{event.name}</h4>
+                                <p className="text-sm font-semibold text-muted-foreground">{event.date}</p>
+                                <p className="text-sm mt-2">{event.description}</p>
+                              </div>
+                           </div>
+                           <div className="grid grid-cols-2 gap-4 text-sm mt-2">
+                              <div>
+                                <h5 className="font-semibold flex items-center gap-2 mb-1"><ThumbsUp className="h-4 w-4 text-green-500"/>Do's</h5>
+                                <ul className="list-disc pl-5 space-y-1">
+                                  {event.dosAndDonts.dos.map((item, i) => <li key={i}>{item}</li>)}
+                                </ul>
+                              </div>
+                              <div>
+                                <h5 className="font-semibold flex items-center gap-2 mb-1"><ThumbsDown className="h-4 w-4 text-red-500"/>Don'ts</h5>
+                                <ul className="list-disc pl-5 space-y-1">
+                                  {event.dosAndDonts.donts.map((item, i) => <li key={i}>{item}</li>)}
+                                </ul>
+                              </div>
                            </div>
                         </div>
                       ))}

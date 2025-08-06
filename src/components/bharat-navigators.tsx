@@ -125,60 +125,45 @@ const ItinerarySkeleton = () => (
 );
 
 const FormattedItinerary = ({ text }: { text: string }) => {
+  const parts = text.split(/(\n)/).filter(p => p.length > 0);
+
   const elements = [];
-  let currentList = [];
+  let listItems = [];
 
-  const lines = text.split('\n');
-
-  const pushList = () => {
-    if (currentList.length > 0) {
+  const flushList = () => {
+    if (listItems.length > 0) {
       elements.push(
         <ul key={`list-${elements.length}`} className="list-disc pl-5 space-y-1">
-          {currentList.map((item, itemIndex) => (
-            <li key={itemIndex}>{item}</li>
-          ))}
+          {listItems.map((item, index) => <li key={index}>{item}</li>)}
         </ul>
       );
-      currentList = [];
+      listItems = [];
     }
   };
 
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-
-    if (line.startsWith("### ")) {
-      pushList();
-      elements.push(
-        <h3 key={i} className="font-headline text-lg font-bold mt-4 mb-2 text-primary">
-          {line.replace("### ", "")}
-        </h3>
-      );
-    } else if (line.startsWith("**") && line.endsWith("**")) {
-      pushList();
-      elements.push(
-        <p key={i} className="font-bold my-2">
-          {line.replace(/\*\*/g, "")}
-        </p>
-      );
-    } else if (line.match(/^(\*|-|\d+\.)\s/)) {
-      currentList.push(line.replace(/^(\*|-|\d+\.)\s/, ''));
+  parts.forEach((part, index) => {
+    if (part === '\n') {
+        return;
+    }
+    if (part.startsWith("### ")) {
+      flushList();
+      elements.push(<h3 key={`h3-${index}`} className="font-headline text-lg font-bold mt-4 mb-2 text-primary">{part.substring(4)}</h3>);
+    } else if (part.startsWith("**") && part.endsWith("**")) {
+      flushList();
+      elements.push(<p key={`p-bold-${index}`} className="font-bold my-2">{part.substring(2, part.length - 2)}</p>);
+    } else if (part.match(/^(\*|-|\d+\.)\s/)) {
+      listItems.push(part.replace(/^(\*|-|\d+\.)\s/, ''));
     } else {
-      pushList();
-      if (line.trim() === '') {
-         elements.push(<br key={i} />);
-      } else {
-         elements.push(<p key={i}>{line}</p>);
+      flushList();
+      if (part.trim()) {
+        elements.push(<p key={`p-${index}`}>{part}</p>);
       }
     }
-  }
+  });
 
-  pushList();
+  flushList(); // Flush any remaining list items
 
-  return (
-    <div className="space-y-4 text-sm text-foreground">
-      {elements}
-    </div>
-  );
+  return <div className="space-y-2 text-sm text-foreground">{elements}</div>;
 };
 
 

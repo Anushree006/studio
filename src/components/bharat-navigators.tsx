@@ -127,47 +127,56 @@ const FormattedItinerary = ({ text }: { text: string }) => {
   const sections = text.split(/\n\s*\n/);
   return (
     <div className="space-y-4 text-sm text-foreground">
-      {sections.map((section, sectionIndex) => (
-        <div key={sectionIndex}>
-          {section.split("\n").map((paragraph, pIndex) => {
-            if (paragraph.startsWith("### ")) {
-              return (
-                <h3
-                  key={pIndex}
-                  className="font-headline text-lg font-bold mt-4 mb-2 text-primary"
-                >
-                  {paragraph.replace("### ", "")}
-                </h3>
-              );
-            }
-            if (paragraph.startsWith("**") && paragraph.endsWith("**")) {
-              return (
-                <p key={pIndex} className="font-bold my-2">
-                  {paragraph.replace(/\*\*/g, "")}
-                </p>
-              );
-            }
-            if (paragraph.match(/^(\*|-|\d+\.)\s/)) {
-              const items = section
-                .split("\n")
-                .filter((line) => line.match(/^(\*|-|\d+\.)\s/));
-              if (pIndex === 0 || !section.split("\n")[pIndex - 1].match(/^(\*|-|\d+\.)\s/)) {
+      {sections.map((section, sectionIndex) => {
+        const lines = section.split('\n');
+        const listItems = lines.filter(line => line.match(/^(\*|-|\d+\.)\s/));
+        if (listItems.length > 0 && listItems.length === lines.length) {
+          // Section is a list
+          return (
+            <ul key={sectionIndex} className="list-disc pl-5 space-y-1">
+              {listItems.map((item, itemIndex) => (
+                <li key={itemIndex}>{item.replace(/^(\*|-|\d+\.)\s/, '')}</li>
+              ))}
+            </ul>
+          );
+        }
+        
+        return (
+          <div key={sectionIndex}>
+            {lines.map((paragraph, pIndex) => {
+              if (paragraph.startsWith("### ")) {
                 return (
+                  <h3
+                    key={pIndex}
+                    className="font-headline text-lg font-bold mt-4 mb-2 text-primary"
+                  >
+                    {paragraph.replace("### ", "")}
+                  </h3>
+                );
+              }
+              if (paragraph.startsWith("**") && paragraph.endsWith("**")) {
+                return (
+                  <p key={pIndex} className="font-bold my-2">
+                    {paragraph.replace(/\*\*/g, "")}
+                  </p>
+                );
+              }
+              // This is already handled for whole-section lists.
+              // This handles paragraphs with intermittent list items, which is not ideal but supported.
+              if (paragraph.match(/^(\*|-|\d+\.)\s/)) {
+                 return (
                   <ul key={pIndex} className="list-disc pl-5 space-y-1">
-                    {items.map((item, itemIndex) => (
-                      <li key={itemIndex}>
-                        {item.replace(/^(\*|-|\d+\.)\s/, "")}
-                      </li>
-                    ))}
+                    <li >
+                      {paragraph.replace(/^(\*|-|\d+\.)\s/, "")}
+                    </li>
                   </ul>
                 );
               }
-              return null; // Avoid rendering duplicate list items
-            }
-            return <p key={pIndex}>{paragraph}</p>;
-          })}
-        </div>
-      ))}
+              return <p key={pIndex}>{paragraph}</p>;
+            })}
+          </div>
+        )
+      })}
     </div>
   );
 };

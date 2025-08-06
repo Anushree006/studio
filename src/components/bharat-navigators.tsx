@@ -141,19 +141,20 @@ const FormattedItinerary = React.memo(({ text }: { text: string }) => {
     const content = useMemo(() => {
         if (!text) return [];
 
-        const blocks = text.split('\n\n');
+        const blocks = text.split(/(?:\r\n|\n){2,}/); // Split by 2 or more newlines
 
         return blocks.map((block, blockIndex) => {
-            const lines = block.split('\n');
+            const lines = block.split(/\r\n|\n/);
             const elements: JSX.Element[] = [];
             let listItems: string[] = [];
+            let listKey = `block-${blockIndex}-ul`;
 
-            const flushList = (key: string) => {
+            const flushList = (keySuffix: string) => {
                 if (listItems.length > 0) {
                     elements.push(
-                        <ul key={key} className="list-disc pl-5 space-y-1 my-2">
-                            {listItems.map((item, index) => (
-                                <li key={`${key}-li-${index}`}>{item}</li>
+                        <ul key={`${listKey}-${keySuffix}`} className="list-disc pl-5 space-y-1 my-2">
+                            {listItems.map((item, itemIndex) => (
+                                <li key={`${listKey}-${keySuffix}-li-${itemIndex}`}>{item}</li>
                             ))}
                         </ul>
                     );
@@ -166,14 +167,14 @@ const FormattedItinerary = React.memo(({ text }: { text: string }) => {
                 const key = `block-${blockIndex}-line-${lineIndex}`;
 
                 if (trimmedLine.startsWith('### ')) {
-                    flushList(`${key}-ul-before`);
+                    flushList(`before-h3-${lineIndex}`);
                     elements.push(
                         <h3 key={key} className="font-headline text-xl font-bold mt-4 mb-2 text-primary">
                             {trimmedLine.substring(4)}
                         </h3>
                     );
                 } else if (trimmedLine.startsWith('**') && trimmedLine.endsWith('**')) {
-                    flushList(`${key}-ul-before`);
+                    flushList(`before-strong-${lineIndex}`);
                     elements.push(
                         <p key={key} className="font-bold my-2">
                             {trimmedLine.substring(2, trimmedLine.length - 2)}
@@ -181,13 +182,13 @@ const FormattedItinerary = React.memo(({ text }: { text: string }) => {
                     );
                 } else if (/^(\*|-|\d+\.)\s/.test(trimmedLine)) {
                     listItems.push(trimmedLine.replace(/^(\*|-|\d+\.)\s/, ''));
-                } else if (trimmedLine !== '') {
-                    flushList(`${key}-ul-before`);
+                } else if (trimmedLine) {
+                    flushList(`before-p-${lineIndex}`);
                     elements.push(<p key={key} className="my-2">{trimmedLine}</p>);
                 }
             });
 
-            flushList(`block-${blockIndex}-final-ul`);
+            flushList('final');
             return <Fragment key={`block-fragment-${blockIndex}`}>{elements}</Fragment>;
         });
     }, [text]);

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -23,6 +24,10 @@ import {
   type TransportSuggestionInput,
   type TransportSuggestionOutput,
 } from "@/ai/flows/transport-suggestion";
+import {
+  generatePlaceImage,
+  type PlaceImageOutput,
+} from "@/ai/flows/place-image-generation";
 
 import {
   Accordion,
@@ -39,6 +44,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/carousel";
 import {
   Form,
   FormControl,
@@ -62,6 +74,7 @@ import {
   BookUser,
   Bus,
   Calendar,
+  Camera,
   Clock,
   Heart,
   IndianRupee,
@@ -102,7 +115,7 @@ const ItinerarySkeleton = () => (
       <Skeleton className="h-4 w-1/2" />
     </CardHeader>
     <CardContent className="space-y-4">
-      <Skeleton className="h-40 w-full" />
+      <Skeleton className="h-60 w-full" />
       <Skeleton className="h-4 w-full" />
       <Skeleton className="h-4 w-5/6" />
       <Skeleton className="h-4 w-full" />
@@ -159,8 +172,14 @@ const FormattedItinerary = ({ text }: { text: string }) => {
   );
 };
 
+interface PlaceImage {
+  name: string;
+  imageUrl: string;
+}
+
 export default function BharatNavigators() {
   const [itinerary, setItinerary] = useState<ItineraryOutput | null>(null);
+  const [placeImages, setPlaceImages] = useState<PlaceImage[]>([]);
   const [safetyTips, setSafetyTips] = useState<SafetyTipsOutput | null>(null);
   const [transportSuggestions, setTransportSuggestions] =
     useState<TransportSuggestionOutput | null>(null);
@@ -209,6 +228,7 @@ export default function BharatNavigators() {
   ) {
     setIsLoading(true);
     setItinerary(null);
+    setPlaceImages([]);
     setSafetyTips(null);
     setHotelSuggestions(null);
     setCurrentLocation(values.location);
@@ -221,6 +241,14 @@ export default function BharatNavigators() {
       ]);
       setItinerary(itineraryResult);
       setSafetyTips(safetyTipsResult);
+
+      // Generate images for places
+      const imagePromises = itineraryResult.places.map(place => 
+        generatePlaceImage({ place }).then(res => ({ name: place, imageUrl: res.imageUrl }))
+      );
+      const images = await Promise.all(imagePromises);
+      setPlaceImages(images);
+
     } catch (error) {
       console.error("Error generating itinerary:", error);
       toast({
@@ -275,20 +303,8 @@ export default function BharatNavigators() {
   const handleViewMap = () => {
     if (!itinerary) return;
 
-    // Extract place names from the itinerary text. This is a simple heuristic.
-    const placeRegex = /\*\*(.*?)\*\*|###\s(.*?)\n/g;
-    let match;
-    const places = new Set<string>();
-    while ((match = placeRegex.exec(itinerary.itinerary)) !== null) {
-      // match[1] is for **Place**, match[2] is for ### Place
-      const place = match[1] || match[2];
-      if (place) {
-        places.add(place.trim());
-      }
-    }
-
     let url = `https://www.google.com/maps/dir/`;
-    const waypoints = Array.from(places);
+    const waypoints = [...itinerary.places];
 
     if (hotelSuggestions?.hotels) {
         hotelSuggestions.hotels.forEach(hotel => {
@@ -689,14 +705,40 @@ export default function BharatNavigators() {
                 </div>
               </CardHeader>
               <CardContent>
-                <Image
-                  src="https://placehold.co/800x400.png"
-                  alt="Scenic view of India"
-                  data-ai-hint="india travel"
-                  width={800}
-                  height={400}
-                  className="rounded-lg mb-6 shadow-md"
-                />
+                {placeImages.length > 0 ? (
+                  <Carousel className="w-full mb-6 shadow-md rounded-lg">
+                    <CarouselContent>
+                      {placeImages.map((image, index) => (
+                        <CarouselItem key={index}>
+                          <div className="relative aspect-video">
+                            <Image
+                              src={image.imageUrl}
+                              alt={`Image of ${image.name}`}
+                              fill
+                              className="object-cover rounded-lg"
+                              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                            <div className="absolute bottom-4 left-4 text-white">
+                                <h3 className="font-bold text-lg">{image.name}</h3>
+                            </div>
+                          </div>
+                        </CarouselItem>
+                      ))}
+                    </CarouselContent>
+                    <CarouselPrevious className="left-4" />
+                    <CarouselNext className="right-4" />
+                  </Carousel>
+                ) : !isLoading && (
+                  <Image
+                    src="https://placehold.co/800x400.png"
+                    alt="Scenic view of India"
+                    data-ai-hint="india travel"
+                    width={800}
+                    height={400}
+                    className="rounded-lg mb-6 shadow-md"
+                  />
+                )}
                 <FormattedItinerary text={itinerary.itinerary} />
               </CardContent>
             </Card>

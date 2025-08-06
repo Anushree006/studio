@@ -23,6 +23,7 @@ export type ItineraryInput = z.infer<typeof ItineraryInputSchema>;
 
 const ItineraryOutputSchema = z.object({
   itinerary: z.string().describe('A detailed travel itinerary based on the user preferences.'),
+  places: z.array(z.string()).describe("An array of key places to visit from the itinerary. These will be used for image generation."),
 });
 
 export type ItineraryOutput = z.infer<typeof ItineraryOutputSchema>;
@@ -35,7 +36,7 @@ const itineraryPrompt = ai.definePrompt({
   name: 'itineraryPrompt',
   input: {schema: ItineraryInputSchema},
   output: {schema: ItineraryOutputSchema},
-  prompt: `You are a travel expert specializing in creating personalized itineraries for trips across India. Based on the user's preferences, create a detailed itinerary including specific places to visit, activities, and estimated time allocation for each.
+  prompt: `You are a travel expert specializing in creating personalized itineraries for trips across India. Based on the user's preferences, create a detailed itinerary including specific places to visit, activities, and estimated time allocation for each. Also, extract a list of the key place names from the itinerary for image generation.
 
 User Preferences:
 Source: {{{source}}}

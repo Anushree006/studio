@@ -140,30 +140,46 @@ const ItinerarySkeleton = () => (
 const FormattedItinerary = ({ text }: { text: string }) => {
   const content = useMemo(() => {
     const blocks = text.split('\n\n');
-    
-    return blocks.map((block, index) => {
-      const trimmedBlock = block.trim();
-      
-      if (trimmedBlock.startsWith("### ")) {
-        return <h3 key={index} className="font-headline text-lg font-bold mt-4 mb-2 text-primary">{trimmedBlock.substring(4)}</h3>;
-      }
-      
-      if (trimmedBlock.startsWith("**") && trimmedBlock.endsWith("**")) {
-        return <p key={index} className="font-bold my-2">{trimmedBlock.substring(2, trimmedBlock.length - 2)}</p>;
-      }
-      
-      if (trimmedBlock.split('\n').every(line => /^(\*|-|\d+\.)\s/.test(line.trim()))) {
-        return (
-          <ul key={index} className="list-disc pl-5 space-y-1">
-            {trimmedBlock.split('\n').map((line, lineIndex) => (
-              <li key={lineIndex}>{line.trim().substring(line.trim().indexOf(' ') + 1)}</li>
+    const jsxBlocks = [];
+    let listItems: string[] = [];
+
+    const flushList = (key: string) => {
+      if (listItems.length > 0) {
+        jsxBlocks.push(
+          <ul key={key} className="list-disc pl-5 space-y-1">
+            {listItems.map((item, itemIndex) => (
+              <li key={itemIndex}>{item}</li>
             ))}
           </ul>
         );
+        listItems = [];
       }
+    };
 
-      return <p key={index}>{trimmedBlock}</p>;
+    blocks.forEach((block, index) => {
+      const trimmedBlock = block.trim();
+      
+      if (/^(\*|-|\d+\.)\s/.test(trimmedBlock)) {
+        // This is a list or a continuation of a list
+        const lines = trimmedBlock.split('\n').map(line => line.trim().replace(/^(\*|-|\d+\.)\s/, ''));
+        listItems.push(...lines);
+      } else {
+        // Not a list item, so flush any existing list
+        flushList(`list-${index}`);
+        
+        if (trimmedBlock.startsWith("### ")) {
+          jsxBlocks.push(<h3 key={`h3-${index}`} className="font-headline text-lg font-bold mt-4 mb-2 text-primary">{trimmedBlock.substring(4)}</h3>);
+        } else if (trimmedBlock.startsWith("**") && trimmedBlock.endsWith("**")) {
+          jsxBlocks.push(<p key={`p-bold-${index}`} className="font-bold my-2">{trimmedBlock.substring(2, trimmedBlock.length - 2)}</p>);
+        } else if (trimmedBlock) {
+          jsxBlocks.push(<p key={`p-${index}`}>{trimmedBlock}</p>);
+        }
+      }
     });
+
+    flushList('list-final');
+
+    return jsxBlocks;
   }, [text]);
 
   return (
@@ -944,5 +960,3 @@ export default function BharatNavigators() {
     </div>
   );
 }
-
-    

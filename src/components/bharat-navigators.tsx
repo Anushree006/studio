@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, Fragment } from "react";
+import { useState, Fragment, useMemo } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -138,31 +138,33 @@ const ItinerarySkeleton = () => (
 );
 
 const FormattedItinerary = ({ text }: { text: string }) => {
-  const lines = text.split('\n');
+    const content = useMemo(() => {
+    return text.split('\n').map((line, index) => {
+      const trimmedLine = line.trim();
+      if (trimmedLine.startsWith("### ")) {
+        return <h3 key={index} className="font-headline text-lg font-bold mt-4 mb-2 text-primary">{trimmedLine.substring(4)}</h3>;
+      }
+      if (trimmedLine.startsWith("**") && trimmedLine.endsWith("**")) {
+        return <p key={index} className="font-bold my-2">{trimmedLine.substring(2, trimmedLine.length - 2)}</p>;
+      }
+      if (/^(\*|-|\d+\.)\s/.test(trimmedLine)) {
+          return (
+            <div key={index} className="flex items-start">
+                <span className="mr-2 mt-1">&#8226;</span>
+                <p className="flex-1">{trimmedLine.substring(trimmedLine.indexOf(' ') + 1)}</p>
+            </div>
+          );
+      }
+      if (trimmedLine === '') {
+        return <br key={index} />;
+      }
+      return <p key={index}>{trimmedLine}</p>;
+    });
+  }, [text]);
 
   return (
     <div className="space-y-2 text-sm text-foreground">
-      {lines.map((line, index) => {
-        const trimmedLine = line.trim();
-        if (trimmedLine.startsWith("### ")) {
-          return <h3 key={index} className="font-headline text-lg font-bold mt-4 mb-2 text-primary">{trimmedLine.substring(4)}</h3>;
-        }
-        if (trimmedLine.startsWith("**") && trimmedLine.endsWith("**")) {
-          return <p key={index} className="font-bold my-2">{trimmedLine.substring(2, trimmedLine.length - 2)}</p>;
-        }
-        if (/^(\*|-|\d+\.)\s/.test(trimmedLine)) {
-            return (
-              <div key={index} className="flex items-start">
-                  <span className="mr-2 mt-1">&#8226;</span>
-                  <p className="flex-1">{trimmedLine.substring(trimmedLine.indexOf(' ') + 1)}</p>
-              </div>
-            );
-        }
-        if (trimmedLine === '') {
-          return <br key={index} />;
-        }
-        return <p key={index}>{trimmedLine}</p>;
-      })}
+      {content}
     </div>
   );
 };
@@ -937,3 +939,5 @@ export default function BharatNavigators() {
     </div>
   );
 }
+
+    

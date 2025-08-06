@@ -141,10 +141,11 @@ const FormattedItinerary = React.memo(({ text }: { text: string }) => {
   const content = useMemo(() => {
     if (!text) return null;
 
-    const lines = text.split('\n').filter(line => line.trim().length > 0);
+    return text.split('\n').map((line, index) => {
+      line = line.trim();
+      if (line.length === 0) return null;
 
-    return lines.map((line, index) => {
-      const key = `line-${index}`;
+      const key = `line-${index}-${line.substring(0, 10)}`;
 
       if (line.startsWith('### ')) {
         return (
@@ -162,7 +163,7 @@ const FormattedItinerary = React.memo(({ text }: { text: string }) => {
         );
       }
       
-      if (line.startsWith('- ')) {
+      if (line.startsWith('* ') || line.startsWith('- ')) {
         return (
           <ul key={key} className="list-disc pl-5 space-y-1 my-2">
             <li>{line.substring(2)}</li>
@@ -175,7 +176,7 @@ const FormattedItinerary = React.memo(({ text }: { text: string }) => {
             {line}
         </p>
       );
-    });
+    }).filter(Boolean);
   }, [text]);
 
   return <div className="space-y-2 text-sm text-foreground">{content}</div>;
@@ -364,7 +365,7 @@ export default function BharatNavigators() {
   };
 
   return (
-    <div className="container mx-auto p-4 md:p-6 lg:p-8">
+    <div className="container mx-auto p-4 md:p-6 lg:p-8" suppressHydrationWarning>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-1 space-y-8">
           <Card className="shadow-lg">
@@ -953,3 +954,5 @@ export default function BharatNavigators() {
     </div>
   );
 }
+
+    

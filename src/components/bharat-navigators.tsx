@@ -125,45 +125,25 @@ const ItinerarySkeleton = () => (
 );
 
 const FormattedItinerary = ({ text }: { text: string }) => {
-  const elements = [];
-  const lines = text.split('\n');
+  return (
+    <div className="space-y-2 text-sm text-foreground">
+      {text.split('\n').map((line, index) => {
+        const trimmedLine = line.trim();
+        if (trimmedLine === '') return null;
 
-  let listItems = [];
-
-  const flushList = () => {
-    if (listItems.length > 0) {
-      elements.push(
-        <ul key={`list-${elements.length}`} className="list-disc pl-5 space-y-1 my-2">
-          {listItems.map((item, index) => (
-            <li key={index}>{item}</li>
-          ))}
-        </ul>
-      );
-      listItems = [];
-    }
-  };
-
-  lines.forEach((line, index) => {
-    const trimmedLine = line.trim();
-    if (!trimmedLine) return;
-
-    if (trimmedLine.startsWith("### ")) {
-      flushList();
-      elements.push(<h3 key={`h3-${index}`} className="font-headline text-lg font-bold mt-4 mb-2 text-primary">{trimmedLine.substring(4)}</h3>);
-    } else if (trimmedLine.startsWith("**") && trimmedLine.endsWith("**")) {
-      flushList();
-      elements.push(<p key={`p-bold-${index}`} className="font-bold my-2">{trimmedLine.substring(2, trimmedLine.length - 2)}</p>);
-    } else if (trimmedLine.match(/^(\*|-|\d+\.)\s/)) {
-      listItems.push(trimmedLine.replace(/^(\*|-|\d+\.)\s/, ''));
-    } else {
-      flushList();
-      elements.push(<p key={`p-${index}`}>{trimmedLine}</p>);
-    }
-  });
-
-  flushList(); // Flush any remaining list items
-
-  return <div className="space-y-2 text-sm text-foreground">{elements}</div>;
+        if (trimmedLine.startsWith("### ")) {
+          return <h3 key={index} className="font-headline text-lg font-bold mt-4 mb-2 text-primary">{trimmedLine.substring(4)}</h3>;
+        }
+        if (trimmedLine.startsWith("**") && trimmedLine.endsWith("**")) {
+          return <p key={index} className="font-bold my-2">{trimmedLine.substring(2, trimmedLine.length - 2)}</p>;
+        }
+        if (trimmedLine.match(/^(\*|-|\d+\.)\s/)) {
+          return <ul className="list-disc pl-5 space-y-1 my-2"><li key={index}>{trimmedLine.replace(/^(\*|-|\d+\.)\s/, '')}</li></ul>;
+        }
+        return <p key={index}>{trimmedLine}</p>;
+      })}
+    </div>
+  );
 };
 
 
@@ -795,3 +775,5 @@ export default function BharatNavigators() {
     </div>
   );
 }
+
+    

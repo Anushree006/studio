@@ -138,64 +138,47 @@ const ItinerarySkeleton = () => (
 );
 
 const FormattedItinerary = React.memo(({ text }: { text: string }) => {
-    const content = useMemo(() => {
-        if (!text) return null;
+  const content = useMemo(() => {
+    if (!text) return null;
 
-        const lines = text.split(/\r\n|\n/);
-        const elements: (JSX.Element | string)[] = [];
-        let listItems: string[] = [];
+    const blocks = text.split(/\r\n\r\n|\n\n/);
 
-        const flushList = () => {
-            if (listItems.length > 0) {
-                elements.push(
-                    <ul key={`ul-${elements.length}`} className="list-disc pl-5 space-y-1 my-2">
-                        {listItems.map((item, itemIndex) => (
-                            <li key={itemIndex}>{item}</li>
-                        ))}
-                    </ul>
-                );
-                listItems = [];
-            }
-        };
+    return blocks.map((block, blockIndex) => {
+      const trimmedBlock = block.trim();
+      if (trimmedBlock.startsWith('### ')) {
+        return (
+          <h3 key={`h3-${blockIndex}`} className="font-headline text-xl font-bold mt-4 mb-2 text-primary">
+            {trimmedBlock.substring(4)}
+          </h3>
+        );
+      }
 
-        lines.forEach((line) => {
-            const trimmedLine = line.trim();
+      if (trimmedBlock.startsWith('**') && trimmedBlock.endsWith('**')) {
+        return (
+          <p key={`p-strong-${blockIndex}`} className="font-bold my-2">
+            {trimmedBlock.substring(2, trimmedBlock.length - 2)}
+          </p>
+        );
+      }
 
-            if (trimmedLine.startsWith('### ')) {
-                flushList();
-                elements.push(
-                    <h3 key={`h3-${elements.length}`} className="font-headline text-xl font-bold mt-4 mb-2 text-primary">
-                        {trimmedLine.substring(4)}
-                    </h3>
-                );
-            } else if (trimmedLine.startsWith('**') && trimmedLine.endsWith('**')) {
-                flushList();
-                elements.push(
-                    <p key={`p-strong-${elements.length}`} className="font-bold my-2">
-                        {trimmedLine.substring(2, trimmedLine.length - 2)}
-                    </p>
-                );
-            } else if (/^(\*|-|\d+\.)\s/.test(trimmedLine)) {
-                listItems.push(trimmedLine.replace(/^(\*|-|\d+\.)\s/, ''));
-            } else {
-                flushList();
-                if (trimmedLine) {
-                    elements.push(
-                        <p key={`p-${elements.length}`} className="my-2">{trimmedLine}</p>
-                    );
-                } else if (elements.length > 0 && typeof elements[elements.length -1] !== 'string') {
-                    // This handles empty lines between paragraphs as a simple break.
-                    elements.push(<br key={`br-${elements.length}`} />);
-                }
-            }
-        });
+      if (/^(\*|-|\d+\.)\s/.test(trimmedBlock)) {
+        const listItems = trimmedBlock.split(/\r\n|\n/).map(line => line.replace(/^(\*|-|\d+\.)\s/, '').trim());
+        return (
+          <ul key={`ul-${blockIndex}`} className="list-disc pl-5 space-y-1 my-2">
+            {listItems.map((item, itemIndex) => (
+              <li key={`${blockIndex}-${itemIndex}`}>{item}</li>
+            ))}
+          </ul>
+        );
+      }
 
-        flushList(); // Flush any remaining list items
+      return (
+        <p key={`p-${blockIndex}`} className="my-2">{trimmedBlock}</p>
+      );
+    });
+  }, [text]);
 
-        return elements.map((el, i) => <Fragment key={i}>{el}</Fragment>);
-    }, [text]);
-
-    return <div className="space-y-4 text-sm text-foreground">{content}</div>;
+  return <div className="space-y-4 text-sm text-foreground">{content}</div>;
 });
 FormattedItinerary.displayName = 'FormattedItinerary';
 

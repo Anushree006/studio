@@ -485,7 +485,7 @@ export default function BharatNavigators() {
   };
 
   return (
-    <div className="container mx-auto p-4 md:p-6 lg:p-8">
+    <div className="container mx-auto p-4 md:p-6 lg:p-8" suppressHydrationWarning>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-1 space-y-8">
           <Card className="shadow-lg">
@@ -1265,9 +1265,9 @@ export default function BharatNavigators() {
                 ) : !isLoading && (
                   <div className="relative aspect-video">
                     <Image
-                      src="https://placehold.co/800x450.png"
-                      alt="Scenic view of the Taj Mahal"
-                      data-ai-hint="taj mahal"
+                      src="https://placehold.co/800x450.png?text=Incredible+India"
+                      alt="Placeholder image for an Indian travel destination"
+                      data-ai-hint="India travel"
                       fill
                       className="object-cover rounded-lg mb-6 shadow-md"
                       sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
@@ -1334,3 +1334,5 @@ export default function BharatNavigators() {
     </div>
   );
 }
+
+    

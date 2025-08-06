@@ -27,7 +27,7 @@ const PackageOffersOutputSchema = z.object({
       description: z.string().describe('A brief description of the package.'),
       price: z.string().describe('The total price of the package.'),
       includes: z.array(z.string()).describe('A list of what the package includes (e.g., "Hotel", "Guide", "Meals").'),
-      bookingUrl: z.string().url().describe('A placeholder URL to book the package.'),
+      bookingUrl: z.string().describe('A placeholder URL to book the package.'),
     })
   ).describe('An array of travel package suggestions.'),
 });

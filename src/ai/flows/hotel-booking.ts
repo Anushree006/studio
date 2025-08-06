@@ -26,7 +26,7 @@ const HotelBookingOutputSchema = z.object({
       name: z.string().describe('The name of the hotel.'),
       price: z.string().describe('The price per night.'),
       rating: z.string().describe('The guest rating, out of 5.'),
-      bookingUrl: z.string().url().describe('A direct URL to book the hotel.'),
+      bookingUrl: z.string().describe('A direct URL to book the hotel.'),
     })
   ).describe('An array of hotel suggestions.'),
 });

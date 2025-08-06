@@ -141,41 +141,57 @@ const FormattedItinerary = React.memo(({ text }: { text: string }) => {
   const content = useMemo(() => {
     if (!text) return null;
 
-    const createKey = (prefix: string, index: number) => `${prefix}-${index}`;
+    const sections = text.split(/(\n###\s.*|\n\*\*\s.*|\n-\s.*)/).filter(Boolean);
 
-    return text.split(/\r\n|\n/).map((line, index) => {
-      const trimmedLine = line.trim();
+    let listItems: string[] = [];
+    const elements: React.ReactNode[] = [];
 
-      if (trimmedLine.startsWith('### ')) {
-        return (
-          <h3 key={createKey('h3', index)} className="font-headline text-xl font-bold mt-4 mb-2 text-primary">
-            {trimmedLine.substring(4)}
-          </h3>
-        );
-      }
-
-      if (trimmedLine.startsWith('**') && trimmedLine.endsWith('**')) {
-        return (
-          <p key={createKey('p-bold', index)} className="font-bold my-2">
-            {trimmedLine.substring(2, trimmedLine.length - 2)}
-          </p>
-        );
-      }
-
-      if (/^(\*|-|\d+\.)\s/.test(trimmedLine)) {
-        return (
-          <ul key={createKey('ul', index)} className="list-disc pl-5 space-y-1 my-2">
-            <li>{trimmedLine.replace(/^(\*|-|\d+\.)\s/, '')}</li>
+    const flushList = (key: string) => {
+      if (listItems.length > 0) {
+        elements.push(
+          <ul key={key} className="list-disc pl-5 space-y-1 my-2">
+            {listItems.map((item, itemIndex) => (
+              <li key={`${key}-item-${itemIndex}`}>{item}</li>
+            ))}
           </ul>
         );
+        listItems = [];
       }
+    };
 
-      if (trimmedLine.length > 0) {
-        return <p key={createKey('p', index)}>{line}</p>;
+    sections.forEach((section, index) => {
+      const key = `section-${index}`;
+      const trimmedSection = section.trim();
+
+      if (trimmedSection.startsWith('### ')) {
+        flushList(`list-before-h3-${index}`);
+        elements.push(
+          <h3 key={key} className="font-headline text-xl font-bold mt-4 mb-2 text-primary">
+            {trimmedSection.substring(4)}
+          </h3>
+        );
+      } else if (trimmedSection.startsWith('**') && trimmedSection.endsWith('**')) {
+        flushList(`list-before-p-bold-${index}`);
+        elements.push(
+          <p key={key} className="font-bold my-2">
+            {trimmedSection.substring(2, trimmedSection.length - 2)}
+          </p>
+        );
+      } else if (trimmedSection.startsWith('- ')) {
+        listItems.push(trimmedSection.substring(2));
+      } else {
+        flushList(`list-before-p-${index}`);
+        const paragraphs = trimmedSection.split('\n').filter(p => p.trim().length > 0);
+        paragraphs.forEach((p, pIndex) => {
+            elements.push(<p key={`${key}-p-${pIndex}`}>{p}</p>);
+            elements.push(<div key={`${key}-spacer-${pIndex}`} className="h-4" />)
+        });
       }
-
-      return <div key={createKey('spacer', index)} className="h-4" />;
     });
+
+    flushList(`list-at-end`);
+
+    return elements;
   }, [text]);
 
   return <div className="space-y-2 text-sm text-foreground">{content}</div>;

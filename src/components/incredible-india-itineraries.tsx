@@ -10,6 +10,11 @@ import {
   type ItineraryOutput,
 } from "@/ai/flows/itinerary-generation";
 import {
+  findHotels,
+  type HotelBookingInput,
+  type HotelBookingOutput,
+} from "@/ai/flows/hotel-booking";
+import {
   getSafetyTips,
   type SafetyTipsOutput,
 } from "@/ai/flows/safety-tips";
@@ -19,6 +24,12 @@ import {
   type TransportSuggestionOutput,
 } from "@/ai/flows/transport-suggestion";
 
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -47,18 +58,24 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import {
+  BedDouble,
   BookUser,
   Bus,
+  Calendar,
   Clock,
   Heart,
   IndianRupee,
   MapPin,
   ShieldCheck,
+  Star,
+  Users,
 } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 
 const itineraryFormSchema = z.object({
-  location: z.string().min(2, "Please enter a valid location."),
+  source: z.string().min(2, "Please enter a valid source location."),
+  location: z.string().min(2, "Please enter a valid destination."),
   budget: z.enum(["low", "medium", "high"]),
   interests: z.string().min(3, "Please tell us about your interests."),
   duration: z.string().min(1, "Please enter the trip duration."),
@@ -68,6 +85,13 @@ const transportFormSchema = z.object({
   startLocation: z.string().min(2, "Please enter a valid starting point."),
   endLocation: z.string().min(2, "Please enter a valid destination."),
   preferences: z.string().optional(),
+});
+
+const hotelFormSchema = z.object({
+  location: z.string().min(2, "Please enter a valid city or area."),
+  checkInDate: z.string().min(10, "Please enter a valid check-in date."),
+  checkOutDate: z.string().min(10, "Please enter a valid check-out date."),
+  guests: z.string().min(1, "Please specify the number of guests."),
 });
 
 const ItinerarySkeleton = () => (
@@ -110,11 +134,21 @@ const FormattedItinerary = ({ text }: { text: string }) => {
               );
             }
             if (paragraph.match(/^(\*|-|\d+\.)\s/)) {
-              return (
-                <ul key={pIndex} className="list-disc pl-5 space-y-1">
-                  <li>{paragraph.replace(/^(\*|-|\d+\.)\s/, "")}</li>
-                </ul>
-              );
+              const items = section
+                .split("\n")
+                .filter((line) => line.match(/^(\*|-|\d+\.)\s/));
+              if (pIndex === 0 || !section.split("\n")[pIndex - 1].match(/^(\*|-|\d+\.)\s/)) {
+                return (
+                  <ul key={pIndex} className="list-disc pl-5 space-y-1">
+                    {items.map((item, itemIndex) => (
+                      <li key={itemIndex}>
+                        {item.replace(/^(\*|-|\d+\.)\s/, "")}
+                      </li>
+                    ))}
+                  </ul>
+                );
+              }
+              return null; // Avoid rendering duplicate list items
             }
             return <p key={pIndex}>{paragraph}</p>;
           })}
@@ -129,9 +163,12 @@ export default function IncredibleIndiaItineraries() {
   const [safetyTips, setSafetyTips] = useState<SafetyTipsOutput | null>(null);
   const [transportSuggestions, setTransportSuggestions] =
     useState<TransportSuggestionOutput | null>(null);
+  const [hotelSuggestions, setHotelSuggestions] =
+    useState<HotelBookingOutput | null>(null);
 
   const [isLoading, setIsLoading] = useState(false);
   const [isTransportLoading, setIsTransportLoading] = useState(false);
+  const [isHotelLoading, setIsHotelLoading] = useState(false);
   const [currentLocation, setCurrentLocation] = useState("");
 
   const { toast } = useToast();
@@ -139,6 +176,7 @@ export default function IncredibleIndiaItineraries() {
   const itineraryForm = useForm<z.infer<typeof itineraryFormSchema>>({
     resolver: zodResolver(itineraryFormSchema),
     defaultValues: {
+      source: "",
       location: "",
       budget: "medium",
       interests: "",
@@ -155,13 +193,25 @@ export default function IncredibleIndiaItineraries() {
     },
   });
 
+  const hotelForm = useForm<z.infer<typeof hotelFormSchema>>({
+    resolver: zodResolver(hotelFormSchema),
+    defaultValues: {
+      location: "",
+      checkInDate: "",
+      checkOutDate: "",
+      guests: "",
+    },
+  });
+
   async function onItinerarySubmit(
     values: z.infer<typeof itineraryFormSchema>
   ) {
     setIsLoading(true);
     setItinerary(null);
     setSafetyTips(null);
+    setHotelSuggestions(null);
     setCurrentLocation(values.location);
+    hotelForm.setValue("location", values.location);
 
     try {
       const [itineraryResult, safetyTipsResult] = await Promise.all([
@@ -203,6 +253,24 @@ export default function IncredibleIndiaItineraries() {
     }
   }
 
+  async function onHotelSubmit(values: z.infer<typeof hotelFormSchema>) {
+    setIsHotelLoading(true);
+    setHotelSuggestions(null);
+    try {
+      const result = await findHotels(values);
+      setHotelSuggestions(result);
+    } catch (error) {
+      console.error("Error finding hotels:", error);
+      toast({
+        variant: "destructive",
+        title: "Oh no! Something went wrong.",
+        description: "We couldn't find hotels. Please try again.",
+      });
+    } finally {
+      setIsHotelLoading(false);
+    }
+  }
+
   return (
     <div className="container mx-auto p-4 md:p-6 lg:p-8">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -223,6 +291,22 @@ export default function IncredibleIndiaItineraries() {
                   onSubmit={itineraryForm.handleSubmit(onItinerarySubmit)}
                   className="space-y-4"
                 >
+                  <FormField
+                    control={itineraryForm.control}
+                    name="source"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>
+                          <MapPin className="inline-block mr-2 h-4 w-4" />
+                          Source
+                        </FormLabel>
+                        <FormControl>
+                          <Input placeholder="e.g., Mumbai, Maharashtra" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                   <FormField
                     control={itineraryForm.control}
                     name="location"
@@ -314,86 +398,244 @@ export default function IncredibleIndiaItineraries() {
             </CardContent>
           </Card>
 
-          <Card className="shadow-lg">
-            <CardHeader>
-              <CardTitle className="font-headline text-2xl">
-                Local Transport
-              </CardTitle>
-              <CardDescription>
-                Find the best way to get around the city.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Form {...transportForm}>
-                <form
-                  onSubmit={transportForm.handleSubmit(onTransportSubmit)}
-                  className="space-y-4"
-                >
-                  <FormField
-                    control={transportForm.control}
-                    name="startLocation"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Starting Point</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g., Hawa Mahal" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={transportForm.control}
-                    name="endLocation"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Destination</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g., Amer Fort" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                   <FormField
-                    control={transportForm.control}
-                    name="preferences"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Preferences (optional)</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g., Cheapest, fastest" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <Button
-                    type="submit"
-                    className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
-                    disabled={isTransportLoading}
-                  >
-                    {isTransportLoading
-                      ? "Searching..."
-                      : "Find Transport"}
-                  </Button>
-                </form>
-              </Form>
-            </CardContent>
-            {transportSuggestions && (
-              <CardFooter className="flex-col items-start gap-4 pt-4">
-                {transportSuggestions.suggestions.map((suggestion, index) => (
-                  <div key={index} className="flex gap-4 p-2 rounded-md bg-secondary/50 w-full">
-                    <Bus className="h-6 w-6 text-accent mt-1" />
-                    <div>
-                      <p className="font-bold">{suggestion.mode}</p>
-                      <p className="text-sm text-muted-foreground">{suggestion.details}</p>
-                    </div>
-                  </div>
-                ))}
-              </CardFooter>
-            )}
-          </Card>
+          <Accordion type="single" collapsible className="w-full">
+            <AccordionItem value="transport">
+              <Card className="shadow-lg">
+                <AccordionTrigger className="p-6">
+                  <CardHeader className="p-0">
+                    <CardTitle className="font-headline text-2xl text-left">
+                      Local Transport
+                    </CardTitle>
+                    <CardDescription className="text-left">
+                      Find the best way to get around the city.
+                    </CardDescription>
+                  </CardHeader>
+                </AccordionTrigger>
+                <AccordionContent className="p-6 pt-0">
+                  <CardContent className="p-0">
+                    <Form {...transportForm}>
+                      <form
+                        onSubmit={transportForm.handleSubmit(onTransportSubmit)}
+                        className="space-y-4"
+                      >
+                        <FormField
+                          control={transportForm.control}
+                          name="startLocation"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Starting Point</FormLabel>
+                              <FormControl>
+                                <Input
+                                  placeholder="e.g., Hawa Mahal"
+                                  {...field}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={transportForm.control}
+                          name="endLocation"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Destination</FormLabel>
+                              <FormControl>
+                                <Input
+                                  placeholder="e.g., Amer Fort"
+                                  {...field}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={transportForm.control}
+                          name="preferences"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Preferences (optional)</FormLabel>
+                              <FormControl>
+                                <Input
+                                  placeholder="e.g., Cheapest, fastest"
+                                  {...field}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <Button
+                          type="submit"
+                          className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
+                          disabled={isTransportLoading}
+                        >
+                          {isTransportLoading
+                            ? "Searching..."
+                            : "Find Transport"}
+                        </Button>
+                      </form>
+                    </Form>
+                  </CardContent>
+                  {transportSuggestions && (
+                    <CardFooter className="flex-col items-start gap-4 pt-4 px-0 pb-0">
+                      {transportSuggestions.suggestions.map(
+                        (suggestion, index) => (
+                          <div
+                            key={index}
+                            className="flex gap-4 p-2 rounded-md bg-secondary/50 w-full"
+                          >
+                            <Bus className="h-6 w-6 text-accent mt-1" />
+                            <div>
+                              <p className="font-bold">{suggestion.mode}</p>
+                              <p className="text-sm text-muted-foreground">
+                                {suggestion.details}
+                              </p>
+                            </div>
+                          </div>
+                        )
+                      )}
+                    </CardFooter>
+                  )}
+                </AccordionContent>
+              </Card>
+            </AccordionItem>
+            <AccordionItem value="hotels">
+              <Card className="shadow-lg">
+                <AccordionTrigger className="p-6">
+                  <CardHeader className="p-0">
+                    <CardTitle className="font-headline text-2xl text-left">
+                      Hotel Booking
+                    </CardTitle>
+                    <CardDescription className="text-left">
+                      Find and book hotels for your trip.
+                    </CardDescription>
+                  </CardHeader>
+                </AccordionTrigger>
+                <AccordionContent className="p-6 pt-0">
+                  <CardContent className="p-0">
+                    <Form {...hotelForm}>
+                      <form
+                        onSubmit={hotelForm.handleSubmit(onHotelSubmit)}
+                        className="space-y-4"
+                      >
+                        <FormField
+                          control={hotelForm.control}
+                          name="location"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>
+                                <MapPin className="inline-block mr-2 h-4 w-4" />
+                                City / Area
+                              </FormLabel>
+                              <FormControl>
+                                <Input
+                                  placeholder="e.g., Jaipur"
+                                  {...field}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={hotelForm.control}
+                          name="checkInDate"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>
+                                <Calendar className="inline-block mr-2 h-4 w-4" />
+                                Check-in Date
+                              </FormLabel>
+                              <FormControl>
+                                <Input
+                                  type="date"
+                                  placeholder="YYYY-MM-DD"
+                                  {...field}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={hotelForm.control}
+                          name="checkOutDate"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>
+                                <Calendar className="inline-block mr-2 h-4 w-4" />
+                                Check-out Date
+                              </FormLabel>
+                              <FormControl>
+                                <Input
+                                  type="date"
+                                  placeholder="YYYY-MM-DD"
+                                  {...field}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={hotelForm.control}
+                          name="guests"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>
+                                <Users className="inline-block mr-2 h-4 w-4" />
+                                Guests
+                              </FormLabel>
+                              <FormControl>
+                                <Input
+                                  placeholder="e.g., 2 adults, 1 child"
+                                  {...field}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <Button
+                          type="submit"
+                          className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
+                          disabled={isHotelLoading}
+                        >
+                          {isHotelLoading ? "Searching..." : "Find Hotels"}
+                        </Button>
+                      </form>
+                    </Form>
+                  </CardContent>
+                  {hotelSuggestions && (
+                    <CardFooter className="flex-col items-start gap-4 pt-4 px-0 pb-0">
+                      {hotelSuggestions.hotels.map((hotel, index) => (
+                        <div key={index} className="flex flex-col gap-2 p-3 rounded-md bg-secondary/50 w-full">
+                           <div className="flex items-center gap-4">
+                              <BedDouble className="h-8 w-8 text-accent" />
+                              <div className="flex-1">
+                                <h4 className="font-bold">{hotel.name}</h4>
+                                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                  <Star className="h-4 w-4 text-yellow-500 fill-yellow-500" /> 
+                                  <span>{hotel.rating}</span>
+                                </div>
+                              </div>
+                           </div>
+                           <div className="flex justify-between items-center w-full">
+                              <p className="font-bold text-lg">{hotel.price}<span className="text-sm font-normal">/night</span></p>
+                              <Button asChild size="sm">
+                                <Link href={hotel.bookingUrl} target="_blank">Book Now</Link>
+                              </Button>
+                           </div>
+                        </div>
+                      ))}
+                    </CardFooter>
+                  )}
+                </AccordionContent>
+              </Card>
+            </AccordionItem>
+          </Accordion>
         </div>
 
         <div className="lg:col-span-2 space-y-8">
@@ -441,20 +683,35 @@ export default function IncredibleIndiaItineraries() {
           )}
 
           {(isLoading || itinerary) && (
-              <Card className="shadow-lg animate-in fade-in-50 duration-500 delay-200">
-                <CardHeader>
-                  <CardTitle className="font-headline text-2xl flex items-center gap-2">
-                    <BookUser className="h-6 w-6 text-accent" />
-                    Cultural Insights
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2 text-sm">
-                  <p><strong>Greetings:</strong> A friendly "Namaste" with palms pressed together is a respectful greeting.</p>
-                  <p><strong>Attire:</strong> When visiting religious sites, dress modestly by covering shoulders and knees. Some places may require you to cover your head.</p>
-                  <p><strong>Dining:</strong> It's customary to wash hands before eating. In many traditional settings, the right hand is used for eating, especially with bread like naan or roti.</p>
-                  <p><strong>Hospitality:</strong> Indian culture places a high value on hospitality. Don't be surprised if you're invited for tea or a meal by locals!</p>
-                </CardContent>
-              </Card>
+            <Card className="shadow-lg animate-in fade-in-50 duration-500 delay-200">
+              <CardHeader>
+                <CardTitle className="font-headline text-2xl flex items-center gap-2">
+                  <BookUser className="h-6 w-6 text-accent" />
+                  Cultural Insights
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2 text-sm">
+                <p>
+                  <strong>Greetings:</strong> A friendly "Namaste" with palms
+                  pressed together is a respectful greeting.
+                </p>
+                <p>
+                  <strong>Attire:</strong> When visiting religious sites, dress
+                  modestly by covering shoulders and knees. Some places may
+                  require you to cover your head.
+                </p>
+                <p>
+                  <strong>Dining:</strong> It's customary to wash hands before
+                  eating. In many traditional settings, the right hand is used
+                  for eating, especially with bread like naan or roti.
+                </p>
+                <p>
+                  <strong>Hospitality:</strong> Indian culture places a high
+                  value on hospitality. Don't be surprised if you're invited
+                  for tea or a meal by locals!
+                </p>
+              </CardContent>
+            </Card>
           )}
         </div>
       </div>

@@ -12,6 +12,7 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const ItineraryInputSchema = z.object({
+  source: z.string().describe("The traveler's starting location."),
   location: z.string().describe('The desired location for the itinerary.'),
   budget: z.string().describe('The budget for the trip (e.g., "low", "medium", "high").'),
   interests: z.string().describe('The interests of the traveler (e.g., "history", "nature", "adventure").'),
@@ -37,6 +38,7 @@ const itineraryPrompt = ai.definePrompt({
   prompt: `You are a travel expert specializing in creating personalized itineraries for trips across India. Based on the user's preferences, create a detailed itinerary including specific places to visit, activities, and estimated time allocation for each.
 
 User Preferences:
+Source: {{{source}}}
 Location: {{{location}}}
 Budget: {{{budget}}}
 Interests: {{{interests}}}
@@ -44,7 +46,7 @@ Duration: {{{duration}}}
 
 Provide the itinerary in a well-structured format. Suggest specific hotels and restaurants according to the budget specified.
 
-Itinerary:`, //No need to provide example, that's what few shot learning is for.
+Itinerary:`,
 });
 
 const itineraryFlow = ai.defineFlow(

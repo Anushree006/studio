@@ -333,7 +333,6 @@ export default function BharatNavigators() {
 
         const failedCount = results.length - successfulImages.length;
         if (failedCount > 0) {
-          console.error(`Failed to generate ${failedCount} images.`);
           toast({
               variant: "destructive",
               title: "Could not generate all images.",
@@ -1197,5 +1196,3 @@ export default function BharatNavigators() {
     </div>
   );
 }
-
-    

@@ -141,41 +141,54 @@ const FormattedItinerary = React.memo(({ text }: { text: string }) => {
   const content = useMemo(() => {
     if (!text) return null;
 
-    const blocks = text.split(/\r\n\r\n|\n\n/);
+    const lines = text.split(/\r\n|\n/);
+    const elements = [];
+    let listItems = [];
 
-    return blocks.map((block, blockIndex) => {
-      const trimmedBlock = block.trim();
-      if (trimmedBlock.startsWith('### ')) {
-        return (
-          <h3 key={`h3-${blockIndex}`} className="font-headline text-xl font-bold mt-4 mb-2 text-primary">
-            {trimmedBlock.substring(4)}
-          </h3>
-        );
-      }
-
-      if (trimmedBlock.startsWith('**') && trimmedBlock.endsWith('**')) {
-        return (
-          <p key={`p-strong-${blockIndex}`} className="font-bold my-2">
-            {trimmedBlock.substring(2, trimmedBlock.length - 2)}
-          </p>
-        );
-      }
-
-      if (/^(\*|-|\d+\.)\s/.test(trimmedBlock)) {
-        const listItems = trimmedBlock.split(/\r\n|\n/).map(line => line.replace(/^(\*|-|\d+\.)\s/, '').trim());
-        return (
-          <ul key={`ul-${blockIndex}`} className="list-disc pl-5 space-y-1 my-2">
-            {listItems.map((item, itemIndex) => (
-              <li key={`${blockIndex}-${itemIndex}`}>{item}</li>
+    const flushList = () => {
+      if (listItems.length > 0) {
+        elements.push(
+          <ul key={`ul-${elements.length}`} className="list-disc pl-5 space-y-1 my-2">
+            {listItems.map((item, index) => (
+              <li key={index}>{item}</li>
             ))}
           </ul>
         );
+        listItems = [];
       }
+    };
 
-      return (
-        <p key={`p-${blockIndex}`} className="my-2">{trimmedBlock}</p>
-      );
-    });
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim();
+      
+      if (line.startsWith('### ')) {
+        flushList();
+        elements.push(
+          <h3 key={`h3-${i}`} className="font-headline text-xl font-bold mt-4 mb-2 text-primary">
+            {line.substring(4)}
+          </h3>
+        );
+      } else if (line.startsWith('**') && line.endsWith('**')) {
+        flushList();
+        elements.push(
+          <p key={`p-strong-${i}`} className="font-bold my-2">
+            {line.substring(2, line.length - 2)}
+          </p>
+        );
+      } else if (/^(\*|-|\d+\.)\s/.test(line)) {
+        listItems.push(line.replace(/^(\*|-|\d+\.)\s/, ''));
+      } else if (line === '') {
+        flushList();
+      } else {
+        flushList();
+        elements.push(
+          <p key={`p-${i}`} className="my-2">{line}</p>
+        );
+      }
+    }
+    flushList();
+
+    return elements;
   }, [text]);
 
   return <div className="space-y-4 text-sm text-foreground">{content}</div>;
@@ -953,5 +966,3 @@ export default function BharatNavigators() {
     </div>
   );
 }
-
-    

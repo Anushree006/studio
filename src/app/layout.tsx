@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 
 export const metadata: Metadata = {
-  title: 'Incredible India Itineraries',
+  title: 'Bharat Navigators',
   description: 'Your smart tourism assistant for exploring India.',
 };
 

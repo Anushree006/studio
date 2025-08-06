@@ -1,4 +1,4 @@
-import IncredibleIndiaItineraries from '@/components/incredible-india-itineraries';
+import BharatNavigators from '@/components/bharat-navigators';
 import { LotusIcon } from '@/components/icons';
 
 export default function Home() {
@@ -8,12 +8,12 @@ export default function Home() {
         <div className="flex items-center gap-2">
           <LotusIcon className="h-8 w-8 text-primary" />
           <h1 className="font-headline text-2xl font-bold tracking-tight text-foreground">
-            Incredible India Itineraries
+            Bharat Navigators
           </h1>
         </div>
       </header>
       <main className="flex-1">
-        <IncredibleIndiaItineraries />
+        <BharatNavigators />
       </main>
       <footer className="border-t py-6 text-center text-sm text-muted-foreground">
         <p>Your smart tourism assistant for exploring India.</p>

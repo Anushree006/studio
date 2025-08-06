@@ -159,7 +159,7 @@ const FormattedItinerary = ({ text }: { text: string }) => {
   );
 };
 
-export default function IncredibleIndiaItineraries() {
+export default function BharatNavigators() {
   const [itinerary, setItinerary] = useState<ItineraryOutput | null>(null);
   const [safetyTips, setSafetyTips] = useState<SafetyTipsOutput | null>(null);
   const [transportSuggestions, setTransportSuggestions] =

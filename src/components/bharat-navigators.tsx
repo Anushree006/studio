@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, Fragment } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -15,6 +15,11 @@ import {
   type HotelBookingInput,
   type HotelBookingOutput,
 } from "@/ai/flows/hotel-booking";
+import {
+  findGuides,
+  type GuideBookingInput,
+  type GuideBookingOutput,
+} from "@/ai/flows/guide-booking";
 import {
   getSafetyTips,
   type SafetyTipsOutput,
@@ -78,10 +83,12 @@ import {
   Clock,
   Heart,
   IndianRupee,
+  Languages,
   Map,
   MapPin,
   ShieldCheck,
   Star,
+  UserCheck,
   Users,
 } from "lucide-react";
 import Image from "next/image";
@@ -109,6 +116,12 @@ const hotelFormSchema = z.object({
   guests: z.string().min(1, "Please specify the number of guests."),
 });
 
+const guideFormSchema = z.object({
+  location: z.string().min(2, "Please enter a valid city or area."),
+  languages: z.string().min(3, "Please specify at least one language."),
+  date: z.string().min(10, "Please enter a valid date."),
+});
+
 const ItinerarySkeleton = () => (
   <Card className="w-full">
     <CardHeader>
@@ -125,26 +138,33 @@ const ItinerarySkeleton = () => (
 );
 
 const FormattedItinerary = ({ text }: { text: string }) => {
-    return (
-        <div className="space-y-2 text-sm text-foreground">
-            {text.split('\n').map((line, index) => {
-                const trimmedLine = line.trim();
-                if (trimmedLine.startsWith("### ")) {
-                    return <h3 key={index} className="font-headline text-lg font-bold mt-4 mb-2 text-primary">{trimmedLine.substring(4)}</h3>;
-                }
-                if (trimmedLine.startsWith("**") && trimmedLine.endsWith("**")) {
-                    return <p key={index} className="font-bold my-2">{trimmedLine.substring(2, trimmedLine.length - 2)}</p>;
-                }
-                if (/^(\*|-|\d+\.)\s/.test(trimmedLine)) {
-                    return <p key={index} className="pl-5">{line}</p>;
-                }
-                if (trimmedLine === '') {
-                    return <br key={index} />;
-                }
-                return <p key={index}>{trimmedLine}</p>;
-            })}
-        </div>
-    );
+  const lines = text.split('\n');
+
+  return (
+    <div className="space-y-2 text-sm text-foreground">
+      {lines.map((line, index) => {
+        const trimmedLine = line.trim();
+        if (trimmedLine.startsWith("### ")) {
+          return <h3 key={index} className="font-headline text-lg font-bold mt-4 mb-2 text-primary">{trimmedLine.substring(4)}</h3>;
+        }
+        if (trimmedLine.startsWith("**") && trimmedLine.endsWith("**")) {
+          return <p key={index} className="font-bold my-2">{trimmedLine.substring(2, trimmedLine.length - 2)}</p>;
+        }
+        if (/^(\*|-|\d+\.)\s/.test(trimmedLine)) {
+            return (
+              <div key={index} className="flex items-start">
+                  <span className="mr-2 mt-1">&#8226;</span>
+                  <p className="flex-1">{trimmedLine.substring(trimmedLine.indexOf(' ') + 1)}</p>
+              </div>
+            );
+        }
+        if (trimmedLine === '') {
+          return <br key={index} />;
+        }
+        return <p key={index}>{trimmedLine}</p>;
+      })}
+    </div>
+  );
 };
 
 interface PlaceImage {
@@ -160,10 +180,14 @@ export default function BharatNavigators() {
     useState<TransportSuggestionOutput | null>(null);
   const [hotelSuggestions, setHotelSuggestions] =
     useState<HotelBookingOutput | null>(null);
+  const [guideSuggestions, setGuideSuggestions] =
+    useState<GuideBookingOutput | null>(null);
+
 
   const [isLoading, setIsLoading] = useState(false);
   const [isTransportLoading, setIsTransportLoading] = useState(false);
   const [isHotelLoading, setIsHotelLoading] = useState(false);
+  const [isGuideLoading, setIsGuideLoading] = useState(false);
   const [currentLocation, setCurrentLocation] = useState("");
 
   const { toast } = useToast();
@@ -198,6 +222,15 @@ export default function BharatNavigators() {
     },
   });
 
+  const guideForm = useForm<z.infer<typeof guideFormSchema>>({
+    resolver: zodResolver(guideFormSchema),
+    defaultValues: {
+      location: "",
+      languages: "",
+      date: "",
+    },
+  });
+
   async function onItinerarySubmit(
     values: z.infer<typeof itineraryFormSchema>
   ) {
@@ -206,8 +239,10 @@ export default function BharatNavigators() {
     setPlaceImages([]);
     setSafetyTips(null);
     setHotelSuggestions(null);
+    setGuideSuggestions(null);
     setCurrentLocation(values.location);
     hotelForm.setValue("location", values.location);
+    guideForm.setValue("location", values.location);
 
     try {
       const [itineraryResult, safetyTipsResult] = await Promise.all([
@@ -274,6 +309,24 @@ export default function BharatNavigators() {
       });
     } finally {
       setIsHotelLoading(false);
+    }
+  }
+
+  async function onGuideSubmit(values: z.infer<typeof guideFormSchema>) {
+    setIsGuideLoading(true);
+    setGuideSuggestions(null);
+    try {
+      const result = await findGuides(values);
+      setGuideSuggestions(result);
+    } catch (error) {
+      console.error("Error finding guides:", error);
+      toast({
+        variant: "destructive",
+        title: "Oh no! Something went wrong.",
+        description: "We couldn't find guides. Please try again.",
+      });
+    } finally {
+      setIsGuideLoading(false);
     }
   }
 
@@ -649,6 +702,115 @@ export default function BharatNavigators() {
                               <p className="font-bold text-lg">{hotel.price}<span className="text-sm font-normal">/night</span></p>
                               <Button asChild size="sm">
                                 <Link href={hotel.bookingUrl} target="_blank">Book Now</Link>
+                              </Button>
+                           </div>
+                        </div>
+                      ))}
+                    </CardFooter>
+                  )}
+                </AccordionContent>
+              </Card>
+            </AccordionItem>
+            <AccordionItem value="guides">
+              <Card className="shadow-lg">
+                <AccordionTrigger className="p-6">
+                  <CardHeader className="p-0">
+                    <CardTitle className="font-headline text-2xl text-left">
+                      Find a Local Guide
+                    </CardTitle>
+                    <CardDescription className="text-left">
+                      Connect with verified, multilingual guides.
+                    </CardDescription>
+                  </CardHeader>
+                </AccordionTrigger>
+                <AccordionContent className="p-6 pt-0">
+                  <CardContent className="p-0">
+                    <Form {...guideForm}>
+                      <form
+                        onSubmit={guideForm.handleSubmit(onGuideSubmit)}
+                        className="space-y-4"
+                      >
+                        <FormField
+                          control={guideForm.control}
+                          name="location"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>
+                                <MapPin className="inline-block mr-2 h-4 w-4" />
+                                City / Area
+                              </FormLabel>
+                              <FormControl>
+                                <Input placeholder="e.g., Agra" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={guideForm.control}
+                          name="languages"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>
+                                <Languages className="inline-block mr-2 h-4 w-4" />
+                                Preferred Languages
+                              </FormLabel>
+                              <FormControl>
+                                <Input
+                                  placeholder="e.g., English, French"
+                                  {...field}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={guideForm.control}
+                          name="date"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>
+                                <Calendar className="inline-block mr-2 h-4 w-4" />
+                                Date
+                              </FormLabel>
+                              <FormControl>
+                                <Input type="date" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <Button
+                          type="submit"
+                          className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
+                          disabled={isGuideLoading}
+                        >
+                          {isGuideLoading ? "Searching..." : "Find Guides"}
+                        </Button>
+                      </form>
+                    </Form>
+                  </CardContent>
+                  {guideSuggestions && (
+                    <CardFooter className="flex-col items-start gap-4 pt-4 px-0 pb-0">
+                      {guideSuggestions.guides.map((guide, index) => (
+                        <div key={index} className="flex flex-col gap-2 p-3 rounded-md bg-secondary/50 w-full">
+                           <div className="flex items-center gap-4">
+                              <UserCheck className="h-8 w-8 text-accent" />
+                              <div className="flex-1">
+                                <h4 className="font-bold">{guide.name}</h4>
+                                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                  <Star className="h-4 w-4 text-yellow-500 fill-yellow-500" />
+                                  <span>{guide.rating}</span>
+                                </div>
+                              </div>
+                           </div>
+                           <div className="text-sm text-muted-foreground">
+                            Languages: {guide.languages.join(', ')}
+                           </div>
+                           <div className="flex justify-end items-center w-full">
+                              <Button asChild size="sm">
+                                <Link href={guide.contactUrl} target="_blank">Contact Guide</Link>
                               </Button>
                            </div>
                         </div>

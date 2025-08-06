@@ -86,6 +86,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import React from "react";
 
 const itineraryFormSchema = z.object({
   source: z.string().min(2, "Please enter a valid source location."),
@@ -124,62 +125,62 @@ const ItinerarySkeleton = () => (
 );
 
 const FormattedItinerary = ({ text }: { text: string }) => {
-  const sections = text.split(/\n\s*\n/);
+  const elements = [];
+  let currentList = [];
+
+  const lines = text.split('\n');
+
+  const pushList = () => {
+    if (currentList.length > 0) {
+      elements.push(
+        <ul key={`list-${elements.length}`} className="list-disc pl-5 space-y-1">
+          {currentList.map((item, itemIndex) => (
+            <li key={itemIndex}>{item}</li>
+          ))}
+        </ul>
+      );
+      currentList = [];
+    }
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+
+    if (line.startsWith("### ")) {
+      pushList();
+      elements.push(
+        <h3 key={i} className="font-headline text-lg font-bold mt-4 mb-2 text-primary">
+          {line.replace("### ", "")}
+        </h3>
+      );
+    } else if (line.startsWith("**") && line.endsWith("**")) {
+      pushList();
+      elements.push(
+        <p key={i} className="font-bold my-2">
+          {line.replace(/\*\*/g, "")}
+        </p>
+      );
+    } else if (line.match(/^(\*|-|\d+\.)\s/)) {
+      currentList.push(line.replace(/^(\*|-|\d+\.)\s/, ''));
+    } else {
+      pushList();
+      if (line.trim() === '') {
+         elements.push(<br key={i} />);
+      } else {
+         elements.push(<p key={i}>{line}</p>);
+      }
+    }
+  }
+
+  pushList();
+
   return (
     <div className="space-y-4 text-sm text-foreground">
-      {sections.map((section, sectionIndex) => {
-        const lines = section.split('\n');
-        const isList = lines.every(line => line.match(/^(\*|-|\d+\.)\s/)) && lines.length > 0;
-
-        if (isList) {
-          return (
-            <ul key={sectionIndex} className="list-disc pl-5 space-y-1">
-              {lines.map((item, itemIndex) => (
-                <li key={itemIndex}>{item.replace(/^(\*|-|\d+\.)\s/, '')}</li>
-              ))}
-            </ul>
-          );
-        }
-        
-        return (
-          <div key={sectionIndex}>
-            {lines.map((paragraph, pIndex) => {
-              if (paragraph.startsWith("### ")) {
-                return (
-                  <h3
-                    key={pIndex}
-                    className="font-headline text-lg font-bold mt-4 mb-2 text-primary"
-                  >
-                    {paragraph.replace("### ", "")}
-                  </h3>
-                );
-              }
-              if (paragraph.startsWith("**") && paragraph.endsWith("**")) {
-                return (
-                  <p key={pIndex} className="font-bold my-2">
-                    {paragraph.replace(/\*\*/g, "")}
-                  </p>
-                );
-              }
-              // This is already handled for whole-section lists.
-              // This handles paragraphs with intermittent list items, which is not ideal but supported.
-              if (paragraph.match(/^(\*|-|\d+\.)\s/)) {
-                 return (
-                  <ul key={pIndex} className="list-disc pl-5 space-y-1">
-                    <li >
-                      {paragraph.replace(/^(\*|-|\d+\.)\s/, "")}
-                    </li>
-                  </ul>
-                );
-              }
-              return <p key={pIndex}>{paragraph}</p>;
-            })}
-          </div>
-        )
-      })}
+      {elements}
     </div>
   );
 };
+
 
 interface PlaceImage {
   name: string;

@@ -137,59 +137,68 @@ const ItinerarySkeleton = () => (
   </Card>
 );
 
-const FormattedItinerary = ({ text }: { text: string }) => {
-  const content = useMemo(() => {
-    const lines = text.split('\n');
-    const elements: (JSX.Element | string)[] = [];
-    let listItems: string[] = [];
+const FormattedItinerary = React.memo(({ text }: { text: string }) => {
+    const content = useMemo(() => {
+        if (!text) return [];
 
-    const flushList = () => {
-      if (listItems.length > 0) {
-        elements.push(
-          <ul key={`ul-${elements.length}`} className="list-disc pl-5 space-y-1">
-            {listItems.map((item, index) => (
-              <li key={index}>{item}</li>
-            ))}
-          </ul>
-        );
-        listItems = [];
-      }
-    };
+        const lines = text.split('\n');
+        const elements: JSX.Element[] = [];
+        let listItems: string[] = [];
+        let inList = false;
 
-    lines.forEach((line, index) => {
-      const trimmedLine = line.trim();
+        const flushList = (key: string) => {
+            if (listItems.length > 0) {
+                elements.push(
+                    <ul key={key} className="list-disc pl-5 space-y-1 my-2">
+                        {listItems.map((item, index) => (
+                            <li key={`${key}-li-${index}`}>{item}</li>
+                        ))}
+                    </ul>
+                );
+                listItems = [];
+            }
+            inList = false;
+        };
 
-      if (trimmedLine.startsWith('### ')) {
-        flushList();
-        elements.push(
-          <h3 key={`h3-${index}`} className="font-headline text-lg font-bold mt-4 mb-2 text-primary">
-            {trimmedLine.substring(4)}
-          </h3>
-        );
-      } else if (trimmedLine.startsWith('**') && trimmedLine.endsWith('**')) {
-        flushList();
-        elements.push(
-          <p key={`p-bold-${index}`} className="font-bold my-2">
-            {trimmedLine.substring(2, trimmedLine.length - 2)}
-          </p>
-        );
-      } else if (/^(\*|-|\d+\.)\s/.test(trimmedLine)) {
-        listItems.push(trimmedLine.replace(/^(\*|-|\d+\.)\s/, ''));
-      } else if (trimmedLine === '') {
-        flushList();
-      } else {
-        flushList();
-        elements.push(<p key={`p-${index}`}>{trimmedLine}</p>);
-      }
-    });
+        lines.forEach((line, index) => {
+            const trimmedLine = line.trim();
+            const key = `line-${index}`;
 
-    flushList(); // Flush any remaining list items at the end
+            if (trimmedLine.startsWith('### ')) {
+                flushList(`${key}-ul`);
+                elements.push(
+                    <h3 key={key} className="font-headline text-xl font-bold mt-4 mb-2 text-primary">
+                        {trimmedLine.substring(4)}
+                    </h3>
+                );
+            } else if (trimmedLine.startsWith('**') && trimmedLine.endsWith('**')) {
+                flushList(`${key}-ul`);
+                elements.push(
+                    <p key={key} className="font-bold my-2">
+                        {trimmedLine.substring(2, trimmedLine.length - 2)}
+                    </p>
+                );
+            } else if (/^(\*|-|\d+\.)\s/.test(trimmedLine)) {
+                listItems.push(trimmedLine.replace(/^(\*|-|\d+\.)\s/, ''));
+                inList = true;
+            } else if (trimmedLine === '') {
+                if (inList) {
+                    flushList(key);
+                }
+            } else {
+                flushList(`${key}-ul`);
+                elements.push(<p key={key} className="my-2">{trimmedLine}</p>);
+            }
+        });
 
-    return elements.map((el, index) => <Fragment key={index}>{el}</Fragment>);
-  }, [text]);
+        flushList(`final-ul`);
 
-  return <div className="space-y-4 text-sm text-foreground">{content}</div>;
-};
+        return elements.map((el, index) => <Fragment key={index}>{el}</Fragment>);
+    }, [text]);
+
+    return <div className="space-y-4 text-sm text-foreground">{content}</div>;
+});
+FormattedItinerary.displayName = 'FormattedItinerary';
 
 
 interface PlaceImage {

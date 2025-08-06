@@ -3,7 +3,10 @@ import { LotusIcon } from '@/components/icons';
 
 export default function Home() {
   return (
-    <div className="flex min-h-screen w-full flex-col bg-background">
+    <div
+      className="flex min-h-screen w-full flex-col bg-background"
+      suppressHydrationWarning
+    >
       <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm md:px-6">
         <div className="flex items-center gap-2">
           <LotusIcon className="h-8 w-8 text-primary" />

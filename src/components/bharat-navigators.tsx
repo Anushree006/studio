@@ -1126,14 +1126,17 @@ export default function BharatNavigators() {
                     <CarouselNext className="right-4" />
                   </Carousel>
                 ) : !isLoading && (
-                  <Image
-                    src="https://placehold.co/800x400.png"
-                    alt="Scenic view of India"
-                    data-ai-hint="india travel"
-                    width={800}
-                    height={400}
-                    className="rounded-lg mb-6 shadow-md"
-                  />
+                  <div className="relative aspect-video">
+                    <Image
+                      src="https://placehold.co/800x450.png"
+                      alt="Scenic view of the Taj Mahal"
+                      data-ai-hint="taj mahal"
+                      fill
+                      className="object-cover rounded-lg mb-6 shadow-md"
+                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent rounded-lg" />
+                  </div>
                 )}
                 <FormattedItinerary text={itinerary.itinerary} />
               </CardContent>
@@ -1194,3 +1197,5 @@ export default function BharatNavigators() {
     </div>
   );
 }
+
+    

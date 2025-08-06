@@ -139,16 +139,16 @@ const ItinerarySkeleton = () => (
 
 const FormattedItinerary = ({ text }: { text: string }) => {
   const content = useMemo(() => {
-    const blocks = text.split('\n\n');
-    const jsxBlocks = [];
+    const lines = text.split('\n');
+    const elements: (JSX.Element | string)[] = [];
     let listItems: string[] = [];
 
-    const flushList = (key: string) => {
+    const flushList = () => {
       if (listItems.length > 0) {
-        jsxBlocks.push(
-          <ul key={key} className="list-disc pl-5 space-y-1">
-            {listItems.map((item, itemIndex) => (
-              <li key={itemIndex}>{item}</li>
+        elements.push(
+          <ul key={`ul-${elements.length}`} className="list-disc pl-5 space-y-1">
+            {listItems.map((item, index) => (
+              <li key={index}>{item}</li>
             ))}
           </ul>
         );
@@ -156,37 +156,39 @@ const FormattedItinerary = ({ text }: { text: string }) => {
       }
     };
 
-    blocks.forEach((block, index) => {
-      const trimmedBlock = block.trim();
-      
-      if (/^(\*|-|\d+\.)\s/.test(trimmedBlock)) {
-        // This is a list or a continuation of a list
-        const lines = trimmedBlock.split('\n').map(line => line.trim().replace(/^(\*|-|\d+\.)\s/, ''));
-        listItems.push(...lines);
+    lines.forEach((line, index) => {
+      const trimmedLine = line.trim();
+
+      if (trimmedLine.startsWith('### ')) {
+        flushList();
+        elements.push(
+          <h3 key={`h3-${index}`} className="font-headline text-lg font-bold mt-4 mb-2 text-primary">
+            {trimmedLine.substring(4)}
+          </h3>
+        );
+      } else if (trimmedLine.startsWith('**') && trimmedLine.endsWith('**')) {
+        flushList();
+        elements.push(
+          <p key={`p-bold-${index}`} className="font-bold my-2">
+            {trimmedLine.substring(2, trimmedLine.length - 2)}
+          </p>
+        );
+      } else if (/^(\*|-|\d+\.)\s/.test(trimmedLine)) {
+        listItems.push(trimmedLine.replace(/^(\*|-|\d+\.)\s/, ''));
+      } else if (trimmedLine === '') {
+        flushList();
       } else {
-        // Not a list item, so flush any existing list
-        flushList(`list-${index}`);
-        
-        if (trimmedBlock.startsWith("### ")) {
-          jsxBlocks.push(<h3 key={`h3-${index}`} className="font-headline text-lg font-bold mt-4 mb-2 text-primary">{trimmedBlock.substring(4)}</h3>);
-        } else if (trimmedBlock.startsWith("**") && trimmedBlock.endsWith("**")) {
-          jsxBlocks.push(<p key={`p-bold-${index}`} className="font-bold my-2">{trimmedBlock.substring(2, trimmedBlock.length - 2)}</p>);
-        } else if (trimmedBlock) {
-          jsxBlocks.push(<p key={`p-${index}`}>{trimmedBlock}</p>);
-        }
+        flushList();
+        elements.push(<p key={`p-${index}`}>{trimmedLine}</p>);
       }
     });
 
-    flushList('list-final');
+    flushList(); // Flush any remaining list items at the end
 
-    return jsxBlocks;
+    return elements.map((el, index) => <Fragment key={index}>{el}</Fragment>);
   }, [text]);
 
-  return (
-    <div className="space-y-4 text-sm text-foreground">
-      {content}
-    </div>
-  );
+  return <div className="space-y-4 text-sm text-foreground">{content}</div>;
 };
 
 

@@ -129,12 +129,12 @@ const FormattedItinerary = ({ text }: { text: string }) => {
     <div className="space-y-4 text-sm text-foreground">
       {sections.map((section, sectionIndex) => {
         const lines = section.split('\n');
-        const listItems = lines.filter(line => line.match(/^(\*|-|\d+\.)\s/));
-        if (listItems.length > 0 && listItems.length === lines.length) {
-          // Section is a list
+        const isList = lines.every(line => line.match(/^(\*|-|\d+\.)\s/)) && lines.length > 0;
+
+        if (isList) {
           return (
             <ul key={sectionIndex} className="list-disc pl-5 space-y-1">
-              {listItems.map((item, itemIndex) => (
+              {lines.map((item, itemIndex) => (
                 <li key={itemIndex}>{item.replace(/^(\*|-|\d+\.)\s/, '')}</li>
               ))}
             </ul>

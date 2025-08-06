@@ -141,52 +141,59 @@ const FormattedItinerary = React.memo(({ text }: { text: string }) => {
   const content = useMemo(() => {
     if (!text) return null;
 
-    const blocks = text.split(/(\r\n|\n){2,}/);
+    const lines = text.split(/\r\n|\n/);
+    const elements = [];
+    let listItems = [];
 
-    return blocks.map((block, blockIndex) => {
-      const trimmedBlock = block.trim();
-      if (trimmedBlock.length === 0) {
-        return null;
-      }
-      
-      const lines = trimmedBlock.split(/\r\n|\n/);
-
-      if (lines.every(line => /^(\*|-|\d+\.)\s/.test(line.trim()))) {
-        return (
-          <ul key={blockIndex} className="list-disc pl-5 space-y-1 my-2">
-            {lines.map((item, itemIndex) => (
-              <li key={itemIndex}>{item.replace(/^(\*|-|\d+\.)\s/, '')}</li>
+    const flushList = () => {
+      if (listItems.length > 0) {
+        elements.push(
+          <ul key={`list-${elements.length}`} className="list-disc pl-5 space-y-1 my-2">
+            {listItems.map((item, index) => (
+              <li key={index}>{item}</li>
             ))}
           </ul>
         );
+        listItems = [];
       }
-      
-      return (
-        <div key={blockIndex} className="space-y-2">
-          {lines.map((line, lineIndex) => {
-            const trimmedLine = line.trim();
-            if (trimmedLine.startsWith('### ')) {
-              return (
-                <h3 key={lineIndex} className="font-headline text-xl font-bold mt-4 mb-2 text-primary">
-                  {trimmedLine.substring(4)}
-                </h3>
-              );
-            }
-            if (trimmedLine.startsWith('**') && trimmedLine.endsWith('**')) {
-              return (
-                <p key={lineIndex} className="font-bold my-2">
-                  {trimmedLine.substring(2, trimmedLine.length - 2)}
-                </p>
-              );
-            }
-            return <p key={lineIndex}>{line}</p>;
-          })}
-        </div>
-      );
-    });
+    };
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const trimmedLine = line.trim();
+
+      if (trimmedLine.startsWith('### ')) {
+        flushList();
+        elements.push(
+          <h3 key={i} className="font-headline text-xl font-bold mt-4 mb-2 text-primary">
+            {trimmedLine.substring(4)}
+          </h3>
+        );
+      } else if (trimmedLine.startsWith('**') && trimmedLine.endsWith('**')) {
+        flushList();
+        elements.push(
+          <p key={i} className="font-bold my-2">
+            {trimmedLine.substring(2, trimmedLine.length - 2)}
+          </p>
+        );
+      } else if (/^(\*|-|\d+\.)\s/.test(trimmedLine)) {
+        listItems.push(trimmedLine.replace(/^(\*|-|\d+\.)\s/, ''));
+      } else {
+        flushList();
+        if (trimmedLine.length > 0) {
+          elements.push(<p key={i}>{line}</p>);
+        } else if (elements.length > 0 && lines[i-1]?.trim().length > 0) {
+          // Add a spacer for empty lines between paragraphs
+          elements.push(<div key={`spacer-${i}`} className="h-4" />);
+        }
+      }
+    }
+    flushList();
+
+    return elements;
   }, [text]);
 
-  return <div className="space-y-4 text-sm text-foreground">{content}</div>;
+  return <div className="space-y-2 text-sm text-foreground">{content}</div>;
 });
 FormattedItinerary.displayName = 'FormattedItinerary';
 
@@ -961,5 +968,3 @@ export default function BharatNavigators() {
     </div>
   );
 }
-
-    

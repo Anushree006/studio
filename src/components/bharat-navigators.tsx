@@ -125,39 +125,39 @@ const ItinerarySkeleton = () => (
 );
 
 const FormattedItinerary = ({ text }: { text: string }) => {
-  const parts = text.split(/(\n)/).filter(p => p.length > 0);
-
   const elements = [];
+  const lines = text.split('\n');
+
   let listItems = [];
 
   const flushList = () => {
     if (listItems.length > 0) {
       elements.push(
-        <ul key={`list-${elements.length}`} className="list-disc pl-5 space-y-1">
-          {listItems.map((item, index) => <li key={index}>{item}</li>)}
+        <ul key={`list-${elements.length}`} className="list-disc pl-5 space-y-1 my-2">
+          {listItems.map((item, index) => (
+            <li key={index}>{item}</li>
+          ))}
         </ul>
       );
       listItems = [];
     }
   };
 
-  parts.forEach((part, index) => {
-    if (part === '\n') {
-        return;
-    }
-    if (part.startsWith("### ")) {
+  lines.forEach((line, index) => {
+    const trimmedLine = line.trim();
+    if (!trimmedLine) return;
+
+    if (trimmedLine.startsWith("### ")) {
       flushList();
-      elements.push(<h3 key={`h3-${index}`} className="font-headline text-lg font-bold mt-4 mb-2 text-primary">{part.substring(4)}</h3>);
-    } else if (part.startsWith("**") && part.endsWith("**")) {
+      elements.push(<h3 key={`h3-${index}`} className="font-headline text-lg font-bold mt-4 mb-2 text-primary">{trimmedLine.substring(4)}</h3>);
+    } else if (trimmedLine.startsWith("**") && trimmedLine.endsWith("**")) {
       flushList();
-      elements.push(<p key={`p-bold-${index}`} className="font-bold my-2">{part.substring(2, part.length - 2)}</p>);
-    } else if (part.match(/^(\*|-|\d+\.)\s/)) {
-      listItems.push(part.replace(/^(\*|-|\d+\.)\s/, ''));
+      elements.push(<p key={`p-bold-${index}`} className="font-bold my-2">{trimmedLine.substring(2, trimmedLine.length - 2)}</p>);
+    } else if (trimmedLine.match(/^(\*|-|\d+\.)\s/)) {
+      listItems.push(trimmedLine.replace(/^(\*|-|\d+\.)\s/, ''));
     } else {
       flushList();
-      if (part.trim()) {
-        elements.push(<p key={`p-${index}`}>{part}</p>);
-      }
+      elements.push(<p key={`p-${index}`}>{trimmedLine}</p>);
     }
   });
 
@@ -238,11 +238,13 @@ export default function BharatNavigators() {
       setSafetyTips(safetyTipsResult);
 
       // Generate images for places
-      const imagePromises = itineraryResult.places.map(place => 
-        generatePlaceImage({ place }).then(res => ({ name: place, imageUrl: res.imageUrl }))
-      );
-      const images = await Promise.all(imagePromises);
-      setPlaceImages(images);
+      if (itineraryResult.places && itineraryResult.places.length > 0) {
+        const imagePromises = itineraryResult.places.map(place => 
+          generatePlaceImage({ place }).then(res => ({ name: place, imageUrl: res.imageUrl }))
+        );
+        const images = await Promise.all(imagePromises);
+        setPlaceImages(images);
+      }
 
     } catch (error) {
       console.error("Error generating itinerary:", error);

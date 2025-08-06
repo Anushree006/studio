@@ -141,59 +141,55 @@ const FormattedItinerary = React.memo(({ text }: { text: string }) => {
     const content = useMemo(() => {
         if (!text) return [];
 
-        const lines = text.split('\n');
-        const elements: JSX.Element[] = [];
-        let listItems: string[] = [];
-        let inList = false;
+        const blocks = text.split('\n\n');
 
-        const flushList = (key: string) => {
-            if (listItems.length > 0) {
-                elements.push(
-                    <ul key={key} className="list-disc pl-5 space-y-1 my-2">
-                        {listItems.map((item, index) => (
-                            <li key={`${key}-li-${index}`}>{item}</li>
-                        ))}
-                    </ul>
-                );
-                listItems = [];
-            }
-            inList = false;
-        };
+        return blocks.map((block, blockIndex) => {
+            const lines = block.split('\n');
+            const elements: JSX.Element[] = [];
+            let listItems: string[] = [];
 
-        lines.forEach((line, index) => {
-            const trimmedLine = line.trim();
-            const key = `line-${index}`;
-
-            if (trimmedLine.startsWith('### ')) {
-                flushList(`${key}-ul`);
-                elements.push(
-                    <h3 key={key} className="font-headline text-xl font-bold mt-4 mb-2 text-primary">
-                        {trimmedLine.substring(4)}
-                    </h3>
-                );
-            } else if (trimmedLine.startsWith('**') && trimmedLine.endsWith('**')) {
-                flushList(`${key}-ul`);
-                elements.push(
-                    <p key={key} className="font-bold my-2">
-                        {trimmedLine.substring(2, trimmedLine.length - 2)}
-                    </p>
-                );
-            } else if (/^(\*|-|\d+\.)\s/.test(trimmedLine)) {
-                listItems.push(trimmedLine.replace(/^(\*|-|\d+\.)\s/, ''));
-                inList = true;
-            } else if (trimmedLine === '') {
-                if (inList) {
-                    flushList(key);
+            const flushList = (key: string) => {
+                if (listItems.length > 0) {
+                    elements.push(
+                        <ul key={key} className="list-disc pl-5 space-y-1 my-2">
+                            {listItems.map((item, index) => (
+                                <li key={`${key}-li-${index}`}>{item}</li>
+                            ))}
+                        </ul>
+                    );
+                    listItems = [];
                 }
-            } else {
-                flushList(`${key}-ul`);
-                elements.push(<p key={key} className="my-2">{trimmedLine}</p>);
-            }
+            };
+
+            lines.forEach((line, lineIndex) => {
+                const trimmedLine = line.trim();
+                const key = `block-${blockIndex}-line-${lineIndex}`;
+
+                if (trimmedLine.startsWith('### ')) {
+                    flushList(`${key}-ul-before`);
+                    elements.push(
+                        <h3 key={key} className="font-headline text-xl font-bold mt-4 mb-2 text-primary">
+                            {trimmedLine.substring(4)}
+                        </h3>
+                    );
+                } else if (trimmedLine.startsWith('**') && trimmedLine.endsWith('**')) {
+                    flushList(`${key}-ul-before`);
+                    elements.push(
+                        <p key={key} className="font-bold my-2">
+                            {trimmedLine.substring(2, trimmedLine.length - 2)}
+                        </p>
+                    );
+                } else if (/^(\*|-|\d+\.)\s/.test(trimmedLine)) {
+                    listItems.push(trimmedLine.replace(/^(\*|-|\d+\.)\s/, ''));
+                } else if (trimmedLine !== '') {
+                    flushList(`${key}-ul-before`);
+                    elements.push(<p key={key} className="my-2">{trimmedLine}</p>);
+                }
+            });
+
+            flushList(`block-${blockIndex}-final-ul`);
+            return <Fragment key={`block-fragment-${blockIndex}`}>{elements}</Fragment>;
         });
-
-        flushList(`final-ul`);
-
-        return elements.map((el, index) => <Fragment key={index}>{el}</Fragment>);
     }, [text]);
 
     return <div className="space-y-4 text-sm text-foreground">{content}</div>;

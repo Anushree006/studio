@@ -320,11 +320,20 @@ export default function BharatNavigators() {
 
       // Generate images for places
       if (itineraryResult.places && itineraryResult.places.length > 0) {
-        const imagePromises = itineraryResult.places.map(place => 
-          generatePlaceImage({ place }).then(res => ({ name: place, imageUrl: res.imageUrl }))
-        );
-        const images = await Promise.all(imagePromises);
-        setPlaceImages(images);
+        try {
+            const imagePromises = itineraryResult.places.map(place => 
+              generatePlaceImage({ place }).then(res => ({ name: place, imageUrl: res.imageUrl }))
+            );
+            const images = await Promise.all(imagePromises);
+            setPlaceImages(images);
+        } catch (imageError) {
+            console.error("Error generating place images:", imageError);
+            toast({
+                variant: "destructive",
+                title: "Could not generate images.",
+                description: "The image generation quota may have been exceeded. The itinerary is still available.",
+            });
+        }
       }
 
     } catch (error) {

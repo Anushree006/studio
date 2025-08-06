@@ -318,21 +318,27 @@ export default function BharatNavigators() {
       setItinerary(itineraryResult);
       setSafetyTips(safetyTipsResult);
 
-      // Generate images for places
       if (itineraryResult.places && itineraryResult.places.length > 0) {
-        try {
-            const imagePromises = itineraryResult.places.map(place => 
-              generatePlaceImage({ place }).then(res => ({ name: place, imageUrl: res.imageUrl }))
-            );
-            const images = await Promise.all(imagePromises);
-            setPlaceImages(images);
-        } catch (imageError) {
-            console.error("Error generating place images:", imageError);
-            toast({
-                variant: "destructive",
-                title: "Could not generate images.",
-                description: "The image generation quota may have been exceeded. The itinerary is still available.",
-            });
+        const imagePromises = itineraryResult.places.map(place => 
+          generatePlaceImage({ place }).then(res => ({ name: place, imageUrl: res.imageUrl }))
+        );
+        
+        const results = await Promise.allSettled(imagePromises);
+        
+        const successfulImages = results
+          .filter(result => result.status === 'fulfilled')
+          .map(result => (result as PromiseFulfilledResult<PlaceImage>).value);
+        
+        setPlaceImages(successfulImages);
+
+        const failedCount = results.length - successfulImages.length;
+        if (failedCount > 0) {
+          console.error(`Failed to generate ${failedCount} images.`);
+          toast({
+              variant: "destructive",
+              title: "Could not generate all images.",
+              description: `The image generation quota may have been exceeded. ${successfulImages.length} of ${results.length} images were loaded.`,
+          });
         }
       }
 

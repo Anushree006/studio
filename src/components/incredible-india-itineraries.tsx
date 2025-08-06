@@ -1,0 +1,463 @@
+"use client";
+
+import { useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import {
+  generateItinerary,
+  type ItineraryInput,
+  type ItineraryOutput,
+} from "@/ai/flows/itinerary-generation";
+import {
+  getSafetyTips,
+  type SafetyTipsOutput,
+} from "@/ai/flows/safety-tips";
+import {
+  transportSuggestion,
+  type TransportSuggestionInput,
+  type TransportSuggestionOutput,
+} from "@/ai/flows/transport-suggestion";
+
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/hooks/use-toast";
+import {
+  BookUser,
+  Bus,
+  Clock,
+  Heart,
+  IndianRupee,
+  MapPin,
+  ShieldCheck,
+} from "lucide-react";
+import Image from "next/image";
+
+const itineraryFormSchema = z.object({
+  location: z.string().min(2, "Please enter a valid location."),
+  budget: z.enum(["low", "medium", "high"]),
+  interests: z.string().min(3, "Please tell us about your interests."),
+  duration: z.string().min(1, "Please enter the trip duration."),
+});
+
+const transportFormSchema = z.object({
+  startLocation: z.string().min(2, "Please enter a valid starting point."),
+  endLocation: z.string().min(2, "Please enter a valid destination."),
+  preferences: z.string().optional(),
+});
+
+const ItinerarySkeleton = () => (
+  <Card className="w-full">
+    <CardHeader>
+      <Skeleton className="h-8 w-3/4" />
+      <Skeleton className="h-4 w-1/2" />
+    </CardHeader>
+    <CardContent className="space-y-4">
+      <Skeleton className="h-40 w-full" />
+      <Skeleton className="h-4 w-full" />
+      <Skeleton className="h-4 w-5/6" />
+      <Skeleton className="h-4 w-full" />
+    </CardContent>
+  </Card>
+);
+
+const FormattedItinerary = ({ text }: { text: string }) => {
+  const sections = text.split(/\n\s*\n/);
+  return (
+    <div className="space-y-4 text-sm text-foreground">
+      {sections.map((section, sectionIndex) => (
+        <div key={sectionIndex}>
+          {section.split("\n").map((paragraph, pIndex) => {
+            if (paragraph.startsWith("### ")) {
+              return (
+                <h3
+                  key={pIndex}
+                  className="font-headline text-lg font-bold mt-4 mb-2 text-primary"
+                >
+                  {paragraph.replace("### ", "")}
+                </h3>
+              );
+            }
+            if (paragraph.startsWith("**") && paragraph.endsWith("**")) {
+              return (
+                <p key={pIndex} className="font-bold my-2">
+                  {paragraph.replace(/\*\*/g, "")}
+                </p>
+              );
+            }
+            if (paragraph.match(/^(\*|-|\d+\.)\s/)) {
+              return (
+                <ul key={pIndex} className="list-disc pl-5 space-y-1">
+                  <li>{paragraph.replace(/^(\*|-|\d+\.)\s/, "")}</li>
+                </ul>
+              );
+            }
+            return <p key={pIndex}>{paragraph}</p>;
+          })}
+        </div>
+      ))}
+    </div>
+  );
+};
+
+export default function IncredibleIndiaItineraries() {
+  const [itinerary, setItinerary] = useState<ItineraryOutput | null>(null);
+  const [safetyTips, setSafetyTips] = useState<SafetyTipsOutput | null>(null);
+  const [transportSuggestions, setTransportSuggestions] =
+    useState<TransportSuggestionOutput | null>(null);
+
+  const [isLoading, setIsLoading] = useState(false);
+  const [isTransportLoading, setIsTransportLoading] = useState(false);
+  const [currentLocation, setCurrentLocation] = useState("");
+
+  const { toast } = useToast();
+
+  const itineraryForm = useForm<z.infer<typeof itineraryFormSchema>>({
+    resolver: zodResolver(itineraryFormSchema),
+    defaultValues: {
+      location: "",
+      budget: "medium",
+      interests: "",
+      duration: "",
+    },
+  });
+
+  const transportForm = useForm<z.infer<typeof transportFormSchema>>({
+    resolver: zodResolver(transportFormSchema),
+    defaultValues: {
+      startLocation: "",
+      endLocation: "",
+      preferences: "",
+    },
+  });
+
+  async function onItinerarySubmit(
+    values: z.infer<typeof itineraryFormSchema>
+  ) {
+    setIsLoading(true);
+    setItinerary(null);
+    setSafetyTips(null);
+    setCurrentLocation(values.location);
+
+    try {
+      const [itineraryResult, safetyTipsResult] = await Promise.all([
+        generateItinerary(values),
+        getSafetyTips({ location: values.location }),
+      ]);
+      setItinerary(itineraryResult);
+      setSafetyTips(safetyTipsResult);
+    } catch (error) {
+      console.error("Error generating itinerary:", error);
+      toast({
+        variant: "destructive",
+        title: "Oh no! Something went wrong.",
+        description: "We couldn't generate your itinerary. Please try again.",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  async function onTransportSubmit(
+    values: z.infer<typeof transportFormSchema>
+  ) {
+    setIsTransportLoading(true);
+    setTransportSuggestions(null);
+    try {
+      const result = await transportSuggestion(values);
+      setTransportSuggestions(result);
+    } catch (error) {
+      console.error("Error suggesting transport:", error);
+      toast({
+        variant: "destructive",
+        title: "Oh no! Something went wrong.",
+        description:
+          "We couldn't find transport options. Please try again.",
+      });
+    } finally {
+      setIsTransportLoading(false);
+    }
+  }
+
+  return (
+    <div className="container mx-auto p-4 md:p-6 lg:p-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-1 space-y-8">
+          <Card className="shadow-lg">
+            <CardHeader>
+              <CardTitle className="font-headline text-2xl">
+                Plan Your Dream Trip
+              </CardTitle>
+              <CardDescription>
+                Tell us your preferences and we'll craft the perfect Indian
+                getaway for you.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Form {...itineraryForm}>
+                <form
+                  onSubmit={itineraryForm.handleSubmit(onItinerarySubmit)}
+                  className="space-y-4"
+                >
+                  <FormField
+                    control={itineraryForm.control}
+                    name="location"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>
+                          <MapPin className="inline-block mr-2 h-4 w-4" />
+                          Destination
+                        </FormLabel>
+                        <FormControl>
+                          <Input placeholder="e.g., Jaipur, Rajasthan" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={itineraryForm.control}
+                    name="budget"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>
+                          <IndianRupee className="inline-block mr-2 h-4 w-4" />
+                          Budget
+                        </FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select your budget" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="low">Budget-friendly</SelectItem>
+                            <SelectItem value="medium">Mid-range</SelectItem>
+                            <SelectItem value="high">Luxury</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={itineraryForm.control}
+                    name="interests"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>
+                          <Heart className="inline-block mr-2 h-4 w-4" />
+                          Interests
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="e.g., History, food, nature"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={itineraryForm.control}
+                    name="duration"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>
+                          <Clock className="inline-block mr-2 h-4 w-4" />
+                          Duration
+                        </FormLabel>
+                        <FormControl>
+                          <Input placeholder="e.g., 7 days" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <Button
+                    type="submit"
+                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground"
+                    disabled={isLoading}
+                  >
+                    {isLoading ? "Generating..." : "Create My Itinerary"}
+                  </Button>
+                </form>
+              </Form>
+            </CardContent>
+          </Card>
+
+          <Card className="shadow-lg">
+            <CardHeader>
+              <CardTitle className="font-headline text-2xl">
+                Local Transport
+              </CardTitle>
+              <CardDescription>
+                Find the best way to get around the city.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Form {...transportForm}>
+                <form
+                  onSubmit={transportForm.handleSubmit(onTransportSubmit)}
+                  className="space-y-4"
+                >
+                  <FormField
+                    control={transportForm.control}
+                    name="startLocation"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Starting Point</FormLabel>
+                        <FormControl>
+                          <Input placeholder="e.g., Hawa Mahal" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={transportForm.control}
+                    name="endLocation"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Destination</FormLabel>
+                        <FormControl>
+                          <Input placeholder="e.g., Amer Fort" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                   <FormField
+                    control={transportForm.control}
+                    name="preferences"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Preferences (optional)</FormLabel>
+                        <FormControl>
+                          <Input placeholder="e.g., Cheapest, fastest" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <Button
+                    type="submit"
+                    className="w-full bg-accent hover:bg-accent/90 text-accent-foreground"
+                    disabled={isTransportLoading}
+                  >
+                    {isTransportLoading
+                      ? "Searching..."
+                      : "Find Transport"}
+                  </Button>
+                </form>
+              </Form>
+            </CardContent>
+            {transportSuggestions && (
+              <CardFooter className="flex-col items-start gap-4 pt-4">
+                {transportSuggestions.suggestions.map((suggestion, index) => (
+                  <div key={index} className="flex gap-4 p-2 rounded-md bg-secondary/50 w-full">
+                    <Bus className="h-6 w-6 text-accent mt-1" />
+                    <div>
+                      <p className="font-bold">{suggestion.mode}</p>
+                      <p className="text-sm text-muted-foreground">{suggestion.details}</p>
+                    </div>
+                  </div>
+                ))}
+              </CardFooter>
+            )}
+          </Card>
+        </div>
+
+        <div className="lg:col-span-2 space-y-8">
+          {isLoading && <ItinerarySkeleton />}
+          {itinerary && (
+            <Card className="shadow-lg animate-in fade-in-50 duration-500">
+              <CardHeader>
+                <CardTitle className="font-headline text-3xl text-primary">
+                  Your Personalized Itinerary for {currentLocation}
+                </CardTitle>
+                <CardDescription>
+                  An AI-crafted journey based on your preferences.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Image
+                  src="https://placehold.co/800x400.png"
+                  alt="Scenic view of India"
+                  data-ai-hint="india travel"
+                  width={800}
+                  height={400}
+                  className="rounded-lg mb-6 shadow-md"
+                />
+                <FormattedItinerary text={itinerary.itinerary} />
+              </CardContent>
+            </Card>
+          )}
+
+          {safetyTips && (
+            <Card className="shadow-lg animate-in fade-in-50 duration-500 delay-100">
+              <CardHeader>
+                <CardTitle className="font-headline text-2xl flex items-center gap-2">
+                  <ShieldCheck className="h-6 w-6 text-accent" />
+                  Safety Tips for {currentLocation}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ul className="space-y-2 list-disc pl-5 text-sm">
+                  {safetyTips.safetyTips.map((tip, index) => (
+                    <li key={index}>{tip}</li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
+
+          {(isLoading || itinerary) && (
+              <Card className="shadow-lg animate-in fade-in-50 duration-500 delay-200">
+                <CardHeader>
+                  <CardTitle className="font-headline text-2xl flex items-center gap-2">
+                    <BookUser className="h-6 w-6 text-accent" />
+                    Cultural Insights
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2 text-sm">
+                  <p><strong>Greetings:</strong> A friendly "Namaste" with palms pressed together is a respectful greeting.</p>
+                  <p><strong>Attire:</strong> When visiting religious sites, dress modestly by covering shoulders and knees. Some places may require you to cover your head.</p>
+                  <p><strong>Dining:</strong> It's customary to wash hands before eating. In many traditional settings, the right hand is used for eating, especially with bread like naan or roti.</p>
+                  <p><strong>Hospitality:</strong> Indian culture places a high value on hospitality. Don't be surprised if you're invited for tea or a meal by locals!</p>
+                </CardContent>
+              </Card>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
